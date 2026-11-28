@@ -97,6 +97,8 @@ def test_merge_script_injects_groups_and_rules():
     assert 'rules.unshift(\n    "DOMAIN-SUFFIX,example.com,DIRECT"\n  )' in out
     assert "const usableProxyNames = allProxyNames.filter" in out
     assert "name: '自动选择'" in out
+    assert "name: '日本手动'" in out
+    assert "...manualRegionGroupNames, ...regionGroupNames" in out
     assert "autoSelectProxies.length > 0 ? autoSelectProxies" in out
     assert "const autoSelectMax = 80" in out
     assert "fallbackGroups.push" in out
@@ -500,6 +502,44 @@ def test_auto_select_sampling_and_proxy_exclusion():
     assert len([n for n in auto if n.startswith("R2")]) >= 8
     assert all("\u76f4\u8fde" not in n for n in auto)
     assert picked["other"] == ["Extra-1"]
+
+
+def test_manual_japan_group_tracks_japan_members():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not available")
+    template = mo.render_functional_groups_js(mo.MergeOptions())
+
+    def run(groups):
+        js = (
+            "const groupBaseOption = {}\n"
+            "const usableProxyNames = []\n"
+            "const generatedRegionGroups = "
+            + json.dumps(groups, ensure_ascii=False)
+            + "\n"
+            + template
+            + "\nconsole.log(JSON.stringify(functionalGroups))\n"
+        )
+        raw = subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout
+        return {group["name"]: group for group in json.loads(raw.strip().splitlines()[-1])}
+
+    japan_nodes = ["JP 1", "JP 2"]
+    groups = run(
+        [
+            {"name": "JP日本", "type": "url-test", "proxies": japan_nodes, "icon": "jp"},
+            {"name": "US美国", "type": "url-test", "proxies": ["US 1", "US 2"], "icon": "us"},
+        ]
+    )
+    assert groups["日本手动"]["type"] == "select"
+    assert groups["日本手动"]["proxies"] == japan_nodes
+    assert "故障转移-日本手动" not in groups
+
+    without_japan = run(
+        [{"name": "US美国", "type": "url-test", "proxies": ["US 1", "US 2"], "icon": "us"}]
+    )
+    assert "日本手动" not in without_japan
+
+
 def test_assert_unique_policy_names_rejects_duplicate():
     script = "name: '默认节点',\nname: '默认节点',\nname: '其他外网',"
     with pytest.raises(mo.MergeError, match="重复的策略名"):

@@ -195,6 +195,19 @@ FUNCTIONAL_GROUPS_NEW = """  const functionalGroups = []
       icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Global.png',
     })
   }
+
+  const manualRegionGroupNames = []
+  const japanGroup = generatedRegionGroups.find((g) => g.name === 'JP日本')
+  if (japanGroup && Array.isArray(japanGroup.proxies) && japanGroup.proxies.length > 0) {
+    manualRegionGroupNames.push('日本手动')
+    functionalGroups.push({
+      ...groupBaseOption,
+      name: '日本手动',
+      type: 'select',
+      proxies: japanGroup.proxies.slice(),
+      icon: japanGroup.icon,
+    })
+  }
 """
 
 AUTO_SELECT_LIMIT_JS = """  const autoSelectMax = @@AUTO_MAX@@
@@ -264,7 +277,7 @@ def render_functional_groups_js(options: MergeOptions) -> str:
 DEFAULT_AUTO_SELECT_MAX = 80
 
 DEFAULT_NODE_OLD = "proxies: [...regionGroupNames, '其他节点', '直连']"
-DEFAULT_NODE_NEW = _with_guard("proxies: ['自动选择', ", "...regionGroupNames, '其他节点', '直连']")
+DEFAULT_NODE_NEW = _with_guard("proxies: ['自动选择', ", "...manualRegionGroupNames, ...regionGroupNames, '其他节点', '直连']")
 
 GROUP_PROXIES_DEFAULT_OLD = "groupProxies = ['默认节点', ...regionGroupNames, '直连']"
 GROUP_PROXIES_DEFAULT_NEW = _with_guard("groupProxies = ['自动选择', ", "'默认节点', ...regionGroupNames, '直连']")

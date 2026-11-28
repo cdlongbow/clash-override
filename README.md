@@ -149,7 +149,10 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 | 策略组 | 类型 | 说明 |
 |--------|------|------|
 | 自动选择 | url-test | 从可用节点里自动选延迟最低的，已排除高倍率与中国节点；节点数按地区轮转取样，上限由 `auto_select_max` 控制 |
+| 日本手动 | select | 成员与 `JP日本` 相同，用于手动指定具体日本节点；仅在存在日本节点时生成 |
 | 故障转移 | select | 手动选一个地区，内部 fallback 只在同地区节点间切换，挂了才切下一个 |
+
+「日本手动」会加入「默认节点」的可选列表，现有指向 `JP日本` 的规则仍使用自动测速组。
 
 「其他节点」收的是没命中任何地区正则的剩余节点，成员同样经过剔除；类型默认 url-test（`other_group_type` 可设回 select）。
 

@@ -943,12 +943,25 @@ function main(config) {
     })
   }
 
+  const manualRegionGroupNames = []
+  const japanGroup = generatedRegionGroups.find((g) => g.name === 'JP日本')
+  if (japanGroup && Array.isArray(japanGroup.proxies) && japanGroup.proxies.length > 0) {
+    manualRegionGroupNames.push('日本手动')
+    functionalGroups.push({
+      ...groupBaseOption,
+      name: '日本手动',
+      type: 'select',
+      proxies: japanGroup.proxies.slice(),
+      icon: japanGroup.icon,
+    })
+  }
+
 
   functionalGroups.push({
     ...groupBaseOption,
     name: '默认节点',
     type: 'select',
-    proxies: ['自动选择', ...(fallbackGroupNames.length > 0 ? ['故障转移'] : []), ...regionGroupNames, '其他节点', '直连'].filter((n) => n !== '其他节点' || otherNodeNames.length > 0),
+    proxies: ['自动选择', ...(fallbackGroupNames.length > 0 ? ['故障转移'] : []), ...manualRegionGroupNames, ...regionGroupNames, '其他节点', '直连'].filter((n) => n !== '其他节点' || otherNodeNames.length > 0),
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Proxy.png',
   })
 

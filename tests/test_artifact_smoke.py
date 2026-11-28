@@ -32,6 +32,7 @@ const groups = (out['proxy-groups'] || []).map((g) => ({
   name: g.name,
   type: g.type,
   proxyCount: Array.isArray(g.proxies) ? g.proxies.length : 0,
+  members: g.proxies,
 }))
 console.log(JSON.stringify({ groups, rules: out.rules }))
 """
@@ -78,6 +79,16 @@ def test_artifact_groups_are_unique_and_capped(artifact_summary: dict):
     failover_subs = [name for name in names if name.startswith(mo.FAILOVER_PREFIX)]
     assert len(failover_subs) >= 2
     assert len([g for g in groups if g["type"] == "fallback"]) == len(failover_subs)
+
+
+def test_artifact_manual_japan_group_matches_auto_group(artifact_summary: dict):
+    by_name = {group["name"]: group for group in artifact_summary["groups"]}
+    japan = by_name["JP日本"]
+    manual = by_name["日本手动"]
+    assert japan["type"] == "url-test"
+    assert manual["type"] == "select"
+    assert manual["members"] == japan["members"]
+    assert "日本手动" in by_name["默认节点"]["members"]
 
 
 def test_artifact_other_group_is_urls_test_and_cleaned(artifact_summary: dict):
