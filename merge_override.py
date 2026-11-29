@@ -4,8 +4,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 import time
 from collections import Counter
 from pathlib import Path
@@ -301,7 +303,7 @@ ALL_PROXY_NAMES_NEW = """  const allProxyNames = []
 
   const dropProxyTypes = @@DROP_TYPES@@
   const dropNameTokens = @@DROP_TOKENS@@
-  const excludedProxyNames = {}
+  const excludedProxyNames = Object.create(null)
   const markExcluded = (name) => {
     if (typeof name === 'string' && name.length > 0) {
       excludedProxyNames[name] = true
@@ -317,7 +319,7 @@ ALL_PROXY_NAMES_NEW = """  const allProxyNames = []
     if (dropProxyTypes.indexOf(type) >= 0) {
       markExcluded(name)
     }
-    const firstToken = name.trim().toLowerCase().split(/[|\/\-_.,:]+/)[0]
+    const firstToken = name.trim().toLowerCase().split(/[|\/\-_.,:\s]+/)[0]
     for (let d = 0; d < dropNameTokens.length; d++) {
       if (firstToken === dropNameTokens[d]) {
         markExcluded(name)
@@ -325,20 +327,63 @@ ALL_PROXY_NAMES_NEW = """  const allProxyNames = []
     }
   }
 
-  const usableProxyNames = allProxyNames.filter(
-    (n) =>
-      !excludedProxyNames[n] &&
-      n !== '直连' &&
-      n !== '拒绝' &&
-      !n.includes('中国') &&
-      !n.includes('CN') &&
-      !n.includes('China') &&
-      !n.includes('未知')
-  )
+  const isUsableProxyName = (name) =>
+    !excludedProxyNames[name] &&
+    name !== '直连' &&
+    name !== '拒绝' &&
+    !name.includes('中国') &&
+    !name.includes('CN') &&
+    !name.includes('China') &&
+    !name.includes('未知')
 
-  const otherNodeNames = otherProxies.filter((n) => !excludedProxyNames[n])
+  const usableProxyNames = allProxyNames.filter(isUsableProxyName)
+  const otherNodeNames = otherProxies.filter(isUsableProxyName)
 
   const generatedRegionGroups = []"""
+
+REGION_GROUP_OLD = """  regionDefinitions.forEach((r) => {
+    const groupData = regionGroups[r.name]
+    if (groupData.proxies.length > 0) {
+      generatedRegionGroups.push({
+        ...groupBaseOption,
+        name: r.name,
+        type: 'url-test',
+        tolerance: 50,
+        icon: r.icon,
+        proxies: groupData.proxies,
+      })
+    }
+  })"""
+REGION_GROUP_NEW = """  regionDefinitions.forEach((r) => {
+    const groupData = regionGroups[r.name]
+    const regionProxyNames = groupData.proxies.filter(isUsableProxyName)
+    if (regionProxyNames.length > 0) {
+      generatedRegionGroups.push({
+        ...groupBaseOption,
+        name: r.name,
+        type: 'url-test',
+        tolerance: 50,
+        icon: r.icon,
+        proxies: regionProxyNames,
+      })
+    }
+  })"""
+
+REGION_REGEX_REPLACEMENTS = (
+    (r"/港|🇭🇰|hk|hongkong|hong kong/i", r"/(?:^|[^a-z0-9])(?:hk|hongkong|hong kong)(?:[^a-z0-9]|$)|港|🇭🇰/i"),
+    (r"/(?!.*aus)(?=.*(美|🇺🇸|us(?!t)|usa|american|united states)).*/i", r"/(?:^|[^a-z0-9])(?:us|usa|american|united states)(?:[^a-z0-9]|$)|美|🇺🇸/i"),
+    (r"/日本|🇯🇵|jp|japan/i", r"/(?:^|[^a-z0-9])(?:jp|japan)(?:[^a-z0-9]|$)|日本|🇯🇵/i"),
+    (r"/韩|🇰🇷|kr|korea/i", r"/(?:^|[^a-z0-9])(?:kr|korea)(?:[^a-z0-9]|$)|韩|🇰🇷/i"),
+    (r"/新加坡|🇸🇬|sg|singapore/i", r"/(?:^|[^a-z0-9])(?:sg|singapore)(?:[^a-z0-9]|$)|新加坡|🇸🇬/i"),
+    (r"/中国|🇨🇳|cn|china/i", r"/(?:^|[^a-z0-9])(?:cn|china)(?:[^a-z0-9]|$)|中国|🇨🇳/i"),
+    (r"/台湾|台灣|🇹🇼|tw|taiwan|tai wan/i", r"/(?:^|[^a-z0-9])(?:tw|taiwan|tai wan)(?:[^a-z0-9]|$)|台湾|台灣|🇹🇼/i"),
+    (r"/英|🇬🇧|uk|united kingdom|great britain/i", r"/(?:^|[^a-z0-9])(?:uk|united kingdom|great britain)(?:[^a-z0-9]|$)|英|🇬🇧/i"),
+    (r"/德国|🇩🇪|de|germany/i", r"/(?:^|[^a-z0-9])(?:de|germany)(?:[^a-z0-9]|$)|德国|🇩🇪/i"),
+    (r"/马来|🇲🇾|my|malaysia/i", r"/(?:^|[^a-z0-9])(?:my|malaysia)(?:[^a-z0-9]|$)|马来|🇲🇾/i"),
+    (r"/土耳其|🇹🇷|tk|turkey/i", r"/(?:^|[^a-z0-9])(?:tk|turkey)(?:[^a-z0-9]|$)|土耳其|🇹🇷/i"),
+    (r"/加拿大|🇨🇦|ca|canada/i", r"/(?:^|[^a-z0-9])(?:ca|canada)(?:[^a-z0-9]|$)|加拿大|🇨🇦/i"),
+    (r"/澳大利亚|🇦🇺|au|australia|sydney/i", r"/(?:^|[^a-z0-9])(?:au|australia|sydney)(?:[^a-z0-9]|$)|澳大利亚|🇦🇺/i"),
+)
 
 FUNCTIONAL_GROUPS_OLD = "  const functionalGroups = []"
 FUNCTIONAL_GROUPS_NEW = """  const functionalGroups = []
@@ -751,6 +796,12 @@ def fix_runtime_defaults(script: str) -> str:
     return script
 
 
+def fix_region_regexes(script: str) -> str:
+    for old, new in REGION_REGEX_REPLACEMENTS:
+        script = replace_once(script, old, new, "地区正则")
+    return script
+
+
 def make_runtime_idempotent(script: str) -> str:
     script = replace_once(script, RUNTIME_STATE_OLD, RUNTIME_STATE_NEW, "运行时状态快照")
     script = replace_once(script, PROXY_NORMALIZE_OLD, PROXY_NORMALIZE_NEW, "代理列表规范化")
@@ -802,6 +853,7 @@ def download_remote(
     cache_path: Path,
     timeout: int = REQUEST_TIMEOUT,
     expected_sha256: set[str] | None = None,
+    write_cache: bool = True,
 ) -> RemoteScript:
     pinned = {value.strip().lower() for value in expected_sha256 or set() if value.strip()}
     net_errors: list[str] = []
@@ -827,10 +879,11 @@ def download_remote(
             invalid.append(f"{url}: sha256 {digest} 与期望值不符")
             print(f"sha256 校验不通过，尝试下一个源: {url}")
             continue
-        try:
-            cache_path.write_text(text, encoding="utf-8")
-        except OSError as exc:
-            print(f"缓存写入失败（不影响本次合并）: {exc}")
+        if write_cache:
+            try:
+                atomic_write_text(cache_path, text)
+            except OSError as exc:
+                print(f"缓存写入失败（不影响本次合并）: {exc}")
         print(f"下载成功，脚本长度: {len(text)}，sha256: {digest}")
         return RemoteScript(text, digest, url, False)
     if cache_path.exists():
@@ -864,6 +917,8 @@ def merge_script(
     combined = replace_once(
         combined, ALL_PROXY_NAMES_OLD, render_all_proxy_names_js(opts), "allProxyNames"
     )
+    combined = fix_region_regexes(combined)
+    combined = replace_once(combined, REGION_GROUP_OLD, REGION_GROUP_NEW, "地区组过滤")
     combined = replace_once(
         combined,
         FUNCTIONAL_GROUPS_OLD,
@@ -953,9 +1008,30 @@ def read_script(path: Path, label: str) -> str:
         raise MergeError(f"{label}读取失败: {path}: {exc}") from exc
 
 
+def atomic_write_text(path: Path, content: str) -> None:
+    temp_path: Path | None = None
+    try:
+        mode = path.stat().st_mode & 0o777 if path.exists() else 0o644
+        fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+        temp_path = Path(temp_name)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temp_path, mode)
+        os.replace(temp_path, path)
+    except OSError:
+        if temp_path is not None:
+            try:
+                os.unlink(temp_path)
+            except FileNotFoundError:
+                pass
+        raise
+
+
 def write_output(path: Path, content: str) -> None:
     try:
-        path.write_text(content, encoding="utf-8")
+        atomic_write_text(path, content)
     except OSError as exc:
         raise MergeError(f"输出文件写入失败: {path}（请确认父目录存在且可写）: {exc}") from exc
 
@@ -963,6 +1039,11 @@ def write_output(path: Path, content: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
+        output_path = args.output.resolve()
+        cache_path = args.cache.resolve()
+        rules_path = args.rules.resolve()
+        if len({output_path, cache_path, rules_path}) != 3:
+            raise MergeError("--rules、--cache、--output 必须指向不同的路径")
         config = load_rule_config(args.rules)
         rules = config.rules
         print(f"已加载 {len(rules)} 条自定义规则: {args.rules}")
@@ -976,7 +1057,12 @@ def main(argv: list[str] | None = None) -> int:
                 raise MergeError(f"--offline 需要缓存文件: {args.cache}")
             script = load_cached_script(args.cache, pinned)
         else:
-            script = download_remote(REMOTE_URLS, args.cache, expected_sha256=pinned)
+            script = download_remote(
+                REMOTE_URLS,
+                args.cache,
+                expected_sha256=pinned,
+                write_cache=False,
+            )
         print(f"上游脚本: {script.source}，sha256 {script.sha256}，长度 {len(script.text)}")
         if args.print_hash:
             origin = "本地缓存" if script.from_cache else script.source
@@ -992,6 +1078,11 @@ def main(argv: list[str] | None = None) -> int:
             assert_unique_policy_names(combined)
             print("规则目标与策略名唯一性校验通过")
         write_output(args.output, combined)
+        if not script.from_cache:
+            try:
+                atomic_write_text(args.cache, script.text)
+            except OSError as exc:
+                print(f"缓存写入失败（不影响本次合并）: {exc}")
         limit = f"{options.auto_select_max}" if options.auto_select_max > 0 else "不限"
         print(
             f"合并完成，已保存到: {args.output}，产物 sha256 {sha256_of(combined)}，"

@@ -203,67 +203,67 @@ const rules = [
 const allRegionDefinitions = [
   {
     name: 'HK香港',
-    regex: /港|🇭🇰|hk|hongkong|hong kong/i,
+    regex: /(?:^|[^a-z0-9])(?:hk|hongkong|hong kong)(?:[^a-z0-9]|$)|港|🇭🇰/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png',
   },
   {
     name: 'US美国',
-    regex: /(?!.*aus)(?=.*(美|🇺🇸|us(?!t)|usa|american|united states)).*/i,
+    regex: /(?:^|[^a-z0-9])(?:us|usa|american|united states)(?:[^a-z0-9]|$)|美|🇺🇸/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png',
   },
   {
     name: 'JP日本',
-    regex: /日本|🇯🇵|jp|japan/i,
+    regex: /(?:^|[^a-z0-9])(?:jp|japan)(?:[^a-z0-9]|$)|日本|🇯🇵/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png',
   },
   {
     name: 'KR韩国',
-    regex: /韩|🇰🇷|kr|korea/i,
+    regex: /(?:^|[^a-z0-9])(?:kr|korea)(?:[^a-z0-9]|$)|韩|🇰🇷/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png',
   },
   {
     name: 'SG新加坡',
-    regex: /新加坡|🇸🇬|sg|singapore/i,
+    regex: /(?:^|[^a-z0-9])(?:sg|singapore)(?:[^a-z0-9]|$)|新加坡|🇸🇬/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png',
   },
   {
     name: 'CN中国大陆',
-    regex: /中国|🇨🇳|cn|china/i,
+    regex: /(?:^|[^a-z0-9])(?:cn|china)(?:[^a-z0-9]|$)|中国|🇨🇳/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/China_Map.png',
   },
   {
     name: 'TW台湾省',
-    regex: /台湾|台灣|🇹🇼|tw|taiwan|tai wan/i,
+    regex: /(?:^|[^a-z0-9])(?:tw|taiwan|tai wan)(?:[^a-z0-9]|$)|台湾|台灣|🇹🇼/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/China.png',
   },
   {
     name: 'GB英国',
-    regex: /英|🇬🇧|uk|united kingdom|great britain/i,
+    regex: /(?:^|[^a-z0-9])(?:uk|united kingdom|great britain)(?:[^a-z0-9]|$)|英|🇬🇧/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_Kingdom.png',
   },
   {
     name: 'DE德国',
-    regex: /德国|🇩🇪|de|germany/i,
+    regex: /(?:^|[^a-z0-9])(?:de|germany)(?:[^a-z0-9]|$)|德国|🇩🇪/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Germany.png',
   },
   {
     name: 'MY马来西亚',
-    regex: /马来|🇲🇾|my|malaysia/i,
+    regex: /(?:^|[^a-z0-9])(?:my|malaysia)(?:[^a-z0-9]|$)|马来|🇲🇾/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Malaysia.png',
   },
   {
     name: 'TK土耳其',
-    regex: /土耳其|🇹🇷|tk|turkey/i,
+    regex: /(?:^|[^a-z0-9])(?:tk|turkey)(?:[^a-z0-9]|$)|土耳其|🇹🇷/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Turkey.png',
   },
   {
     name: 'CA加拿大',
-    regex: /加拿大|🇨🇦|ca|canada/i,
+    regex: /(?:^|[^a-z0-9])(?:ca|canada)(?:[^a-z0-9]|$)|加拿大|🇨🇦/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Canada.png',
   },
   {
     name: 'AU澳大利亚',
-    regex: /澳大利亚|🇦🇺|au|australia|sydney/i,
+    regex: /(?:^|[^a-z0-9])(?:au|australia|sydney)(?:[^a-z0-9]|$)|澳大利亚|🇦🇺/i,
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Australia.png',
   },
 ]
@@ -807,7 +807,7 @@ function main(config) {
 
   const dropProxyTypes = ["direct", "reject", "reject-drop", "pass", "compatible"]
   const dropNameTokens = ["直连", "拒绝", "放行", "屏蔽", "拦截", "direct", "reject", "pass", "compatible"]
-  const excludedProxyNames = {}
+  const excludedProxyNames = Object.create(null)
   const markExcluded = (name) => {
     if (typeof name === 'string' && name.length > 0) {
       excludedProxyNames[name] = true
@@ -823,7 +823,7 @@ function main(config) {
     if (dropProxyTypes.indexOf(type) >= 0) {
       markExcluded(name)
     }
-    const firstToken = name.trim().toLowerCase().split(/[|\/\-_.,:]+/)[0]
+    const firstToken = name.trim().toLowerCase().split(/[|\/\-_.,:\s]+/)[0]
     for (let d = 0; d < dropNameTokens.length; d++) {
       if (firstToken === dropNameTokens[d]) {
         markExcluded(name)
@@ -831,30 +831,30 @@ function main(config) {
     }
   }
 
-  const usableProxyNames = allProxyNames.filter(
-    (n) =>
-      !excludedProxyNames[n] &&
-      n !== '直连' &&
-      n !== '拒绝' &&
-      !n.includes('中国') &&
-      !n.includes('CN') &&
-      !n.includes('China') &&
-      !n.includes('未知')
-  )
+  const isUsableProxyName = (name) =>
+    !excludedProxyNames[name] &&
+    name !== '直连' &&
+    name !== '拒绝' &&
+    !name.includes('中国') &&
+    !name.includes('CN') &&
+    !name.includes('China') &&
+    !name.includes('未知')
 
-  const otherNodeNames = otherProxies.filter((n) => !excludedProxyNames[n])
+  const usableProxyNames = allProxyNames.filter(isUsableProxyName)
+  const otherNodeNames = otherProxies.filter(isUsableProxyName)
 
   const generatedRegionGroups = []
   regionDefinitions.forEach((r) => {
     const groupData = regionGroups[r.name]
-    if (groupData.proxies.length > 0) {
+    const regionProxyNames = groupData.proxies.filter(isUsableProxyName)
+    if (regionProxyNames.length > 0) {
       generatedRegionGroups.push({
         ...groupBaseOption,
         name: r.name,
         type: 'url-test',
         tolerance: 50,
         icon: r.icon,
-        proxies: groupData.proxies,
+        proxies: regionProxyNames,
       })
     }
   })

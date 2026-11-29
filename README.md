@@ -159,7 +159,10 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 - `$arguments.enable=false` 可以关闭脚本，`globalRatioLimit=0` 会按数值 `0` 处理。
 - 重复调用 `main()` 不会重复追加规则或内置代理。
 - 仅含 `proxy-providers` 的配置可以正常执行；当前自动分类仍基于 `config.proxies`。
+- 地区组、故障转移、日本手动和其他节点统一过滤入口、中国和未知节点。
 - 运行时会检查策略组重名、代理重名、策略组与代理重名、规则目标和策略组成员引用。
+- 缓存和产物采用原子替换；合并或写入失败时保留原有文件。
+- `--print-hash` 在线查询也不会写入缓存。
 
 ## 生成策略组
 

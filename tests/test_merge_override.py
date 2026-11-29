@@ -11,7 +11,22 @@ import merge_override as mo
 FIXTURE = """\
 const rules = []
 const ruleProviders = {}
-const allRegionDefinitions = []
+const allRegionDefinitions = [
+  { regex: /港|🇭🇰|hk|hongkong|hong kong/i },
+  { regex: /(?!.*aus)(?=.*(美|🇺🇸|us(?!t)|usa|american|united states)).*/i },
+  { regex: /日本|🇯🇵|jp|japan/i },
+  { regex: /韩|🇰🇷|kr|korea/i },
+  { regex: /新加坡|🇸🇬|sg|singapore/i },
+  { regex: /中国|🇨🇳|cn|china/i },
+  { regex: /台湾|台灣|🇹🇼|tw|taiwan|tai wan/i },
+  { regex: /英|🇬🇧|uk|united kingdom|great britain/i },
+  { regex: /德国|🇩🇪|de|germany/i },
+  { regex: /马来|🇲🇾|my|malaysia/i },
+  { regex: /土耳其|🇹🇷|tk|turkey/i },
+  { regex: /加拿大|🇨🇦|ca|canada/i },
+  { regex: /澳大利亚|🇦🇺|au|australia|sydney/i },
+]
+const regionDefinitions = allRegionDefinitions
 const serviceConfigs = []
 const _skipIps = ''
 const _chinaIpDns = ''
@@ -95,6 +110,19 @@ function main(config) {
   })
 
   const generatedRegionGroups = []
+  regionDefinitions.forEach((r) => {
+    const groupData = regionGroups[r.name]
+    if (groupData.proxies.length > 0) {
+      generatedRegionGroups.push({
+        ...groupBaseOption,
+        name: r.name,
+        type: 'url-test',
+        tolerance: 50,
+        icon: r.icon,
+        proxies: groupData.proxies,
+      })
+    }
+  })
 
   if (otherProxies.length > 0) {
     generatedRegionGroups.push({
@@ -502,6 +530,36 @@ def test_download_returns_digest_and_writes_cache(monkeypatch, tmp_path: Path):
     assert cache.read_text(encoding="utf-8") == SCRIPT_BODY
 
 
+def test_download_can_skip_cache_write(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(mo.requests, "get", lambda *_a, **_k: ScriptResp(SCRIPT_BODY))
+    cache = tmp_path / "cache.js"
+    script = mo.download_remote(["https://example.invalid/a.js"], cache, write_cache=False)
+    assert script.text == SCRIPT_BODY
+    assert not cache.exists()
+
+
+def test_atomic_write_text_replaces_file_and_cleans_temp(tmp_path: Path):
+    path = tmp_path / "out.js"
+    path.write_text("old", encoding="utf-8")
+    mo.atomic_write_text(path, "new")
+    assert path.read_text(encoding="utf-8") == "new"
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_atomic_write_failure_keeps_existing_file(monkeypatch, tmp_path: Path):
+    path = tmp_path / "out.js"
+    path.write_text("old", encoding="utf-8")
+
+    def fail(*_args, **_kwargs):
+        raise OSError("boom")
+
+    monkeypatch.setattr(mo.os, "replace", fail)
+    with pytest.raises(OSError, match="boom"):
+        mo.atomic_write_text(path, "new")
+    assert path.read_text(encoding="utf-8") == "old"
+    assert list(tmp_path.iterdir()) == [path]
+
+
 def test_download_separates_content_failure(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(mo.requests, "get", lambda *_a, **_k: ScriptResp("nope"))
     with pytest.raises(mo.MergeError, match="内容校验失败") as exc:
@@ -616,6 +674,56 @@ def test_auto_select_sampling_and_proxy_exclusion():
     assert picked["other"] == ["Extra-1"]
 
 
+def test_region_groups_use_filtered_members():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not available")
+    options = mo.MergeOptions()
+    region_nodes = ["Keep", "Direct Ad", "CN Node", "未知节点"]
+    other_nodes = ["Other Keep", "Direct Other", "CN Other"]
+    js = (
+        "const groupBaseOption = {}\n"
+        "const regionGroups = { R1: { proxies: "
+        + json.dumps(region_nodes, ensure_ascii=False)
+        + " } }\n"
+        "const regionDefinitions = [{ name: 'R1', icon: 'r1' }]\n"
+        "const otherProxies = "
+        + json.dumps(other_nodes, ensure_ascii=False)
+        + "\n"
+        "const proxies = "
+        + json.dumps(
+            [
+                {"name": "Keep", "type": "ss"},
+                {"name": "Direct Ad", "type": "ss"},
+                {"name": "CN Node", "type": "ss"},
+                {"name": "未知节点", "type": "ss"},
+                {"name": "Other Keep", "type": "ss"},
+                {"name": "Direct Other", "type": "ss"},
+                {"name": "CN Other", "type": "ss"},
+            ],
+            ensure_ascii=False,
+        )
+        + "\n"
+        + mo.render_all_proxy_names_js(options)
+        + "\n"
+        + mo.REGION_GROUP_NEW
+        + "\nconsole.log(JSON.stringify({ groups: generatedRegionGroups, other: otherNodeNames }))\n"
+    )
+    raw = subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout
+    result = json.loads(raw.strip().splitlines()[-1])
+    assert result["groups"][0]["proxies"] == ["Keep"]
+    assert result["other"] == ["Other Keep"]
+
+
+def test_merge_script_hardens_region_matching():
+    out = mo.merge_script(FIXTURE, [])
+    assert "const excludedProxyNames = Object.create(null)" in out
+    assert "const regionProxyNames = groupData.proxies.filter(isUsableProxyName)" in out
+    assert r"(?:^|[^a-z0-9])(?:de|germany)(?:[^a-z0-9]|$)" in out
+    assert r"(?:^|[^a-z0-9])(?:us|usa|american|united states)(?:[^a-z0-9]|$)" in out
+    assert "/德国|🇩🇪|de|germany/i" not in out
+
+
 def test_manual_japan_group_tracks_japan_members():
     node = shutil.which("node")
     if node is None:
@@ -714,6 +822,71 @@ def test_other_nodes_get_failover_group():
     merged = mo.merge_script(FIXTURE, [])
     assert "if (Array.isArray(g.proxies) && g.proxies.length > 1) {" in merged
     assert "otherProxies.length > 0" not in merged
+
+
+def test_online_print_hash_does_not_write_cache(monkeypatch, tmp_path: Path, capsys):
+    monkeypatch.setattr(mo.requests, "get", lambda *_a, **_k: ScriptResp(SCRIPT_BODY))
+    cache = tmp_path / "cache.js"
+    rules = write_yaml(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,默认节点\n")
+    output = tmp_path / "out.js"
+    code = mo.main(
+        [
+            "--print-hash",
+            "--rules",
+            str(rules),
+            "--cache",
+            str(cache),
+            "--output",
+            str(output),
+        ]
+    )
+    assert code == 0
+    assert not cache.exists()
+    assert not output.exists()
+    assert mo.sha256_of(SCRIPT_BODY) in capsys.readouterr().out
+
+
+def test_failed_merge_keeps_existing_cache(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(
+        mo.requests,
+        "get",
+        lambda *_a, **_k: ScriptResp("function main(config) {}"),
+    )
+    cache = tmp_path / "cache.js"
+    cache.write_text("old-cache", encoding="utf-8")
+    rules = write_yaml(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,默认节点\n")
+    output = tmp_path / "out.js"
+    code = mo.main(
+        [
+            "--rules",
+            str(rules),
+            "--cache",
+            str(cache),
+            "--output",
+            str(output),
+        ]
+    )
+    assert code == 1
+    assert cache.read_text(encoding="utf-8") == "old-cache"
+    assert not output.exists()
+
+
+def test_main_rejects_shared_output_and_cache(tmp_path: Path):
+    shared = tmp_path / "shared.js"
+    rules = write_yaml(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,默认节点\n")
+    code = mo.main(
+        [
+            "--offline",
+            "--rules",
+            str(rules),
+            "--cache",
+            str(shared),
+            "--output",
+            str(shared),
+        ]
+    )
+    assert code == 1
+    assert not shared.exists()
 
 
 def test_main_print_hash_writes_nothing(tmp_path: Path, capsys):

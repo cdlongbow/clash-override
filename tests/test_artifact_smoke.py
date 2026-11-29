@@ -205,7 +205,7 @@ def test_artifact_other_group_is_urls_test_and_cleaned(artifact_summary: dict):
     assert "proxies: otherNodeNames," in source
     assert "proxies: otherProxies," not in source
     assert "const otherNodeNames =" in source
-    assert "const excludedProxyNames = {}" in source
+    assert "const excludedProxyNames = Object.create(null)" in source
     groups = artifact_summary["groups"]
     by_name = {g["name"]: g for g in groups}
     failover_subs = [n for n in by_name if n.startswith(mo.FAILOVER_PREFIX)]
