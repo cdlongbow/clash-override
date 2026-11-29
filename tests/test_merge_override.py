@@ -1,3 +1,4 @@
+import argparse
 import json
 import shutil
 import subprocess
@@ -216,7 +217,7 @@ def test_merge_script_injects_groups_and_rules():
     assert 'rules.unshift(\n    "DOMAIN-SUFFIX,example.com,DIRECT"\n  )' in out
     assert "const usableProxyNames = allProxyNames.filter" in out
     assert "name: '自动选择'" in out
-    assert "name: '日本手动'" in out
+    assert '"name": "日本手动"' in out
     assert "...manualRegionGroupNames, ...regionGroupNames" in out
     assert "autoSelectProxies.length > 0 ? autoSelectProxies" in out
     assert "const autoSelectMax = 80" in out
@@ -873,6 +874,56 @@ def test_load_rule_config_rejects_bad_other_group_type(tmp_path: Path):
     text = "rules:\n  - " + RULE_OK + "\nother_group_type: fallback\n"
     with pytest.raises(mo.MergeError, match="other_group_type"):
         mo.load_rule_config(write_yaml(tmp_path, text))
+
+
+def test_load_rule_config_parses_manual_regions(tmp_path: Path):
+    path = write_yaml(
+        tmp_path,
+        "rules:\n  - "
+        + RULE_OK
+        + "\nmanual_regions:\n  JP:\n    source: JP日本\n    name: 日本手动\n  US:\n    source: US美国\n    name: 美国手动\n",
+    )
+    config = mo.load_rule_config(path)
+    assert config.manual_regions == (("JP日本", "日本手动"), ("US美国", "美国手动"))
+
+
+def test_load_rule_config_rejects_duplicate_manual_names(tmp_path: Path):
+    path = write_yaml(
+        tmp_path,
+        "rules:\n  - "
+        + RULE_OK
+        + "\nmanual_regions:\n  JP:\n    source: JP日本\n    name: 手动\n  US:\n    source: US美国\n    name: 手动\n",
+    )
+    with pytest.raises(mo.MergeError, match="重名"):
+        mo.load_rule_config(path)
+
+
+def test_load_rule_config_rejects_unknown_field(tmp_path: Path):
+    path = write_yaml(tmp_path, "rules:\n  - " + RULE_OK + "\nunknown_option: true\n")
+    with pytest.raises(mo.MergeError, match="未知配置字段"):
+        mo.load_rule_config(path)
+
+
+def test_manual_regions_can_be_disabled(tmp_path: Path):
+    path = write_yaml(tmp_path, "rules:\n  - " + RULE_OK + "\nmanual_regions: {}\n")
+    config = mo.load_rule_config(path)
+    options = mo.build_merge_options(
+        argparse.Namespace(auto_select_max=None, other_group_type=None),
+        config,
+    )
+    assert options.manual_regions == ()
+
+
+def test_merge_script_renders_custom_manual_regions():
+    options = mo.MergeOptions(
+        manual_regions=(("JP日本", "日本手动"), ("US美国", "美国手动"))
+    )
+    out = mo.merge_script(FIXTURE, [], options)
+    assert '"source": "JP日本"' in out
+    assert '"name": "日本手动"' in out
+    assert '"source": "US美国"' in out
+    assert '"name": "美国手动"' in out
+    assert "manualRegionGroups.forEach" in out
 
 
 def test_other_group_type_select_keeps_manual_choice():

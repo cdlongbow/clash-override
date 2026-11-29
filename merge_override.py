@@ -82,6 +82,19 @@ DEFAULT_DROP_NAME_TOKENS = (
     'compatible',
 )
 OTHER_GROUP_TYPES = ('url-test', 'select')
+DEFAULT_MANUAL_REGIONS = (("JP日本", "日本手动"),)
+KNOWN_CONFIG_KEYS = frozenset(
+    {
+        "rules",
+        "allowed_policies",
+        "auto_select_max",
+        "expected_sha256",
+        "other_group_type",
+        "drop_proxy_types",
+        "drop_name_tokens",
+        "manual_regions",
+    }
+)
 OTHER_GROUP_OLD = "      type: 'select',\n      proxies: otherProxies,"
 OTHER_GROUP_URL_TEST_NEW = (
     "      type: 'url-test',\n      tolerance: 50,\n      proxies: otherNodeNames,"
@@ -252,7 +265,7 @@ RUNTIME_VALIDATION_NEW = """  config['rule-providers'] = ruleProviders
     '故障转移',
     '其他节点',
     '故障转移-其他节点',
-    '日本手动',
+    ...manualRegionGroupNames,
   ])
   const missingTargets = [...new Set(rules.map((rule) => {
     const parts = rule.split(',').map((part) => part.trim())
@@ -457,18 +470,7 @@ FUNCTIONAL_GROUPS_NEW = """  const functionalGroups = []
     })
   }
 
-  const manualRegionGroupNames = []
-  const japanGroup = generatedRegionGroups.find((g) => g.name === 'JP日本')
-  if (japanGroup && Array.isArray(japanGroup.proxies) && japanGroup.proxies.length > 0) {
-    manualRegionGroupNames.push('日本手动')
-    functionalGroups.push({
-      ...groupBaseOption,
-      name: '日本手动',
-      type: 'select',
-      proxies: japanGroup.proxies.slice(),
-      icon: japanGroup.icon,
-    })
-  }
+@@MANUAL_REGION_GROUPS@@
 """
 
 AUTO_SELECT_LIMIT_JS = """  const autoSelectMax = @@AUTO_MAX@@
@@ -528,11 +530,39 @@ def render_all_proxy_names_js(options: MergeOptions) -> str:
     )
 
 
+def render_manual_region_groups_js(options: MergeOptions) -> str:
+    groups = [
+        {"source": source, "name": name}
+        for source, name in options.manual_regions
+    ]
+    serialized = json.dumps(groups, ensure_ascii=False, indent=2)
+    return (
+        "  const manualRegionGroupNames = []\n"
+        "  const manualRegionGroups = "
+        + serialized
+        + "\n"
+        + "  manualRegionGroups.forEach((item) => {\n"
+        "    const sourceGroup = generatedRegionGroups.find((g) => g.name === item.source)\n"
+        "    if (sourceGroup && Array.isArray(sourceGroup.proxies) && sourceGroup.proxies.length > 0) {\n"
+        "      manualRegionGroupNames.push(item.name)\n"
+        "      functionalGroups.push({\n"
+        "        ...groupBaseOption,\n"
+        "        name: item.name,\n"
+        "        type: 'select',\n"
+        "        proxies: sourceGroup.proxies.slice(),\n"
+        "        icon: sourceGroup.icon,\n"
+        "      })\n"
+        "    }\n"
+        "  })\n"
+    )
+
+
 def render_functional_groups_js(options: MergeOptions) -> str:
     """把节点数上限渲染进「自动选择」组的取样逻辑，0 表示不设上限。"""
     head, _, tail = FUNCTIONAL_GROUPS_NEW.partition("\n")
     limited = AUTO_SELECT_LIMIT_JS.replace("@@AUTO_MAX@@", str(options.auto_select_max))
-    return head + "\n" + limited + "\n" + tail
+    rendered = head + "\n" + limited + "\n" + tail
+    return rendered.replace("@@MANUAL_REGION_GROUPS@@", render_manual_region_groups_js(options))
 
 
 DEFAULT_AUTO_SELECT_MAX = 80
@@ -562,6 +592,7 @@ class RuleConfig(NamedTuple):
     other_group_type: str | None
     drop_proxy_types: tuple[str, ...] | None
     drop_name_tokens: tuple[str, ...] | None
+    manual_regions: tuple[tuple[str, str], ...] | None
 
 
 class MergeOptions(NamedTuple):
@@ -569,6 +600,7 @@ class MergeOptions(NamedTuple):
     other_group_type: str = "url-test"
     drop_proxy_types: tuple[str, ...] = DEFAULT_DROP_PROXY_TYPES
     drop_name_tokens: tuple[str, ...] = DEFAULT_DROP_NAME_TOKENS
+    manual_regions: tuple[tuple[str, str], ...] = DEFAULT_MANUAL_REGIONS
 
 
 def read_rules_yaml(path: Path) -> dict:
@@ -678,6 +710,39 @@ def parse_drop_list(data: dict, field: str, path: Path) -> tuple[str, ...] | Non
     return tuple(dict.fromkeys(cleaned))
 
 
+def parse_manual_regions(data: dict, path: Path) -> tuple[tuple[str, str], ...] | None:
+    raw = data.get("manual_regions")
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise MergeError(f"{path} 的 manual_regions 必须是键值映射")
+    result: list[tuple[str, str]] = []
+    names: set[str] = set()
+    for key, value in raw.items():
+        if not isinstance(key, str) or not key.strip():
+            raise MergeError(f"{path} 的 manual_regions 键必须是非空字符串")
+        if not isinstance(value, dict):
+            raise MergeError(f"{path} 的 manual_regions.{key} 必须是键值映射")
+        unknown = set(value) - {"source", "name"}
+        if unknown:
+            raise MergeError(
+                f"{path} 的 manual_regions.{key} 包含未知字段: {', '.join(sorted(unknown))}"
+            )
+        source = value.get("source")
+        name = value.get("name", f"{key.strip()}手动")
+        if not isinstance(source, str) or not source.strip():
+            raise MergeError(f"{path} 的 manual_regions.{key}.source 必须是非空字符串")
+        if not isinstance(name, str) or not name.strip():
+            raise MergeError(f"{path} 的 manual_regions.{key}.name 必须是非空字符串")
+        source = source.strip()
+        name = name.strip()
+        if name in names:
+            raise MergeError(f"{path} 的 manual_regions 存在重名: {name}")
+        names.add(name)
+        result.append((source, name))
+    return tuple(result)
+
+
 def parse_other_group_type(data: dict, path: Path) -> str | None:
     raw = data.get("other_group_type")
     if raw is None:
@@ -690,6 +755,9 @@ def parse_other_group_type(data: dict, path: Path) -> str | None:
 
 def load_rule_config(path: Path) -> RuleConfig:
     data = read_rules_yaml(path)
+    unknown = set(data) - KNOWN_CONFIG_KEYS
+    if unknown:
+        raise MergeError(f"{path} 包含未知配置字段: {', '.join(sorted(unknown))}")
     return RuleConfig(
         parse_rules(data.get("rules"), path),
         parse_allowed_policies(data, path),
@@ -698,6 +766,7 @@ def load_rule_config(path: Path) -> RuleConfig:
         parse_other_group_type(data, path),
         parse_drop_list(data, "drop_proxy_types", path),
         parse_drop_list(data, "drop_name_tokens", path),
+        parse_manual_regions(data, path),
     )
 
 
@@ -717,6 +786,11 @@ def build_merge_options(args: argparse.Namespace, config: RuleConfig) -> MergeOp
         other_group_type=other_group_type,
         drop_proxy_types=config.drop_proxy_types or DEFAULT_DROP_PROXY_TYPES,
         drop_name_tokens=config.drop_name_tokens or DEFAULT_DROP_NAME_TOKENS,
+        manual_regions=(
+            config.manual_regions
+            if config.manual_regions is not None
+            else DEFAULT_MANUAL_REGIONS
+        ),
     )
 
 

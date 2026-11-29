@@ -962,17 +962,26 @@ function main(config) {
   }
 
   const manualRegionGroupNames = []
-  const japanGroup = generatedRegionGroups.find((g) => g.name === 'JP日本')
-  if (japanGroup && Array.isArray(japanGroup.proxies) && japanGroup.proxies.length > 0) {
-    manualRegionGroupNames.push('日本手动')
-    functionalGroups.push({
-      ...groupBaseOption,
-      name: '日本手动',
-      type: 'select',
-      proxies: japanGroup.proxies.slice(),
-      icon: japanGroup.icon,
-    })
+  const manualRegionGroups = [
+  {
+    "source": "JP日本",
+    "name": "日本手动"
   }
+]
+  manualRegionGroups.forEach((item) => {
+    const sourceGroup = generatedRegionGroups.find((g) => g.name === item.source)
+    if (sourceGroup && Array.isArray(sourceGroup.proxies) && sourceGroup.proxies.length > 0) {
+      manualRegionGroupNames.push(item.name)
+      functionalGroups.push({
+        ...groupBaseOption,
+        name: item.name,
+        type: 'select',
+        proxies: sourceGroup.proxies.slice(),
+        icon: sourceGroup.icon,
+      })
+    }
+  })
+
 
 
   functionalGroups.push({
@@ -1089,7 +1098,7 @@ function main(config) {
     '故障转移',
     '其他节点',
     '故障转移-其他节点',
-    '日本手动',
+    ...manualRegionGroupNames,
   ])
   const missingTargets = [...new Set(rules.map((rule) => {
     const parts = rule.split(',').map((part) => part.trim())
