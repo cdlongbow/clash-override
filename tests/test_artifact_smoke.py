@@ -34,7 +34,78 @@ const groups = (out['proxy-groups'] || []).map((g) => ({
   proxyCount: Array.isArray(g.proxies) ? g.proxies.length : 0,
   members: g.proxies,
 }))
-console.log(JSON.stringify({ groups, rules: out.rules }))
+const security = {
+  allowLan: out['allow-lan'],
+  bindAddress: out['bind-address'],
+  controller: out['external-controller'],
+  cors: out['external-controller-cors'],
+  secret: out.secret ?? null,
+  tunEnabled: out.tun?.enable,
+  dnsListen: out.dns?.listen,
+}
+console.log(JSON.stringify({ groups, rules: out.rules, security }))
+"""
+
+RUNTIME_HARNESS = """
+import { readFileSync } from 'fs'
+const src = readFileSync(process.env.ARTIFACT_PATH, 'utf8')
+const loadMain = (args = {}) => new Function('$arguments', 'return (function(){' + src + '\\nreturn main})()')(args)
+const makeConfig = (names) => ({
+  proxies: names.map((name) => ({ name, type: 'ss', server: '127.0.0.1', port: 1, uuid: 'u' })),
+  rules: [],
+  'proxy-groups': [],
+  'proxy-providers': {},
+})
+
+const disabledConfig = makeConfig(['JP node 1 | x1.0'])
+const disabledBefore = JSON.stringify(disabledConfig)
+const disabledOut = loadMain({ enable: false })(disabledConfig)
+const disableUnchanged = JSON.stringify(disabledOut) === disabledBefore
+
+const repeatedConfig = makeConfig(['JP node 1 | x1.0', 'JP node 2 | x1.0'])
+const repeatedMain = loadMain({})
+const first = JSON.stringify(repeatedMain(repeatedConfig))
+const second = JSON.stringify(repeatedMain(repeatedConfig))
+const idempotent = first === second
+
+const providerConfig = {
+  proxies: [],
+  rules: [],
+  'proxy-groups': [],
+  'proxy-providers': { test: { type: 'http', url: 'https://example.com/nodes', path: './nodes.yaml' } },
+}
+let providerOk = true
+let providerError = ''
+try {
+  loadMain({})(providerConfig)
+} catch (error) {
+  providerOk = false
+  providerError = String(error)
+}
+
+const ratioConfig = makeConfig(['JP high | x1.5'])
+loadMain({ globalRatioLimit: 0 })(ratioConfig)
+const japanGroup = ratioConfig['proxy-groups'].find((group) => group.name === 'JP日本')
+const ratioExcluded = !japanGroup || !japanGroup.proxies.includes('JP high | x1.5')
+
+const duplicateConfig = makeConfig(['JP dup | x1.0', 'JP dup | x1.0'])
+let duplicateError = ''
+try {
+  loadMain({})(duplicateConfig)
+} catch (error) {
+  duplicateError = String(error)
+}
+
+const badSrc = src.replace('rules.unshift(', 'rules.unshift("DOMAIN-SUFFIX,invalid.example,不存在的组",')
+const badMain = new Function('$arguments', 'return (function(){' + badSrc + '\\nreturn main})()')({})
+let missingTargetError = ''
+try {
+  badMain(makeConfig(['JP node 1 | x1.0']))
+} catch (error) {
+  missingTargetError = String(error)
+}
+
+console.log(JSON.stringify({ disableUnchanged, idempotent, providerOk, providerError, ratioExcluded, duplicateError, missingTargetError }))
 """
 
 
@@ -53,6 +124,30 @@ def artifact_summary() -> dict:
     )
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+@pytest.fixture(scope="module")
+def runtime_summary() -> dict:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node 不可用，跳过运行时契约测试")
+    proc = subprocess.run(
+        [node, "-e", RUNTIME_HARNESS],
+        capture_output=True,
+        text=True,
+        env={"ARTIFACT_PATH": str(ARTIFACT), "PATH": "/usr/bin:/bin"},
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+def test_artifact_runtime_contracts(runtime_summary: dict):
+    assert runtime_summary["disableUnchanged"] is True
+    assert runtime_summary["idempotent"] is True
+    assert runtime_summary["providerOk"] is True, runtime_summary["providerError"]
+    assert runtime_summary["ratioExcluded"] is True
+    assert "策略组或代理名重复" in runtime_summary["duplicateError"]
+    assert "规则目标不存在: 不存在的组" in runtime_summary["missingTargetError"]
 
 
 def test_artifact_runs_and_keeps_custom_rules_first(artifact_summary: dict):
@@ -79,6 +174,20 @@ def test_artifact_groups_are_unique_and_capped(artifact_summary: dict):
     failover_subs = [name for name in names if name.startswith(mo.FAILOVER_PREFIX)]
     assert len(failover_subs) >= 2
     assert len([g for g in groups if g["type"] == "fallback"]) == len(failover_subs)
+
+
+def test_artifact_security_defaults_are_restrictive(artifact_summary: dict):
+    security = artifact_summary["security"]
+    assert security["allowLan"] is False
+    assert security["bindAddress"] == "127.0.0.1"
+    assert security["controller"] == "127.0.0.1:9090"
+    assert security["cors"] == {"allow-origins": [], "allow-private-network": False}
+    assert security["secret"] is None
+    assert security["tunEnabled"] is False
+    assert security["dnsListen"] == "127.0.0.1:1053"
+    source = ARTIFACT.read_text(encoding="utf-8")
+    assert "config['secret'] = 'YaNet'" not in source
+    assert "'allow-origins': ['*']" not in source
 
 
 def test_artifact_manual_japan_group_matches_auto_group(artifact_summary: dict):

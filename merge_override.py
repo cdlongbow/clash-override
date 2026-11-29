@@ -86,6 +86,192 @@ OTHER_PROXIES_GUARD_OLD = 'otherProxies.length > 0'
 OTHER_PROXIES_GUARD_NEW = 'otherNodeNames.length > 0'
 OTHER_PROXIES_GUARD_COUNT = 2
 
+SECURITY_BASE_OLD = """  config['allow-lan'] = true
+  config['bind-address'] = '*'
+  config['mode'] = 'rule'
+  config['ipv6'] = !!ipv6
+  config['external-controller'] = '127.0.0.1:9090'
+  config['external-controller-cors'] = {
+    'allow-origins': ['*'],
+    'allow-private-network': true,
+  }
+  config['secret'] = 'YaNet'
+  config['port'] = 7890
+  config['socks-port'] = 7891
+  config['mixed-port'] = 7892
+  config['redir-port'] = 7893
+  config['tproxy-port'] = 7894"""
+SECURITY_BASE_NEW = """  config['allow-lan'] = config['allow-lan'] ?? false
+  config['bind-address'] = config['bind-address'] ?? (config['allow-lan'] ? '*' : '127.0.0.1')
+  config['mode'] = 'rule'
+  config['ipv6'] = !!ipv6
+  config['external-controller'] = config['external-controller'] ?? '127.0.0.1:9090'
+  config['external-controller-cors'] = config['external-controller-cors'] ?? {
+    'allow-origins': [],
+    'allow-private-network': false,
+  }
+  config['port'] = config['port'] ?? 7890
+  config['socks-port'] = config['socks-port'] ?? 7891
+  config['mixed-port'] = config['mixed-port'] ?? 7892
+  config['redir-port'] = config['redir-port'] ?? 7893
+  config['tproxy-port'] = config['tproxy-port'] ?? 7894"""
+SECURITY_TUN_OLD = """  config['tun'] = {
+    enable: true,
+    stack: 'mixed',
+    device: 'utun1999',
+    'auto-route': true,
+    'auto-redirect': true,
+    'auto-detect-interface': true,
+    'strict-route': true,
+    mtu: 1500,
+    gso: true,
+    'gso-max-size': 65536,
+    'exclude-interface': ['NodeBabyLink'],
+    'route-exclude-address': skipIps.filter((ip) => ip !== '198.18.0.0/16'),
+    'dns-hijack': ['any:53', 'tcp://any:53'],
+  }"""
+SECURITY_TUN_NEW = """  config['tun'] = {
+    enable: false,
+    stack: 'mixed',
+    device: 'utun1999',
+    'auto-route': true,
+    'auto-redirect': true,
+    'auto-detect-interface': true,
+    'strict-route': true,
+    mtu: 1500,
+    gso: true,
+    'gso-max-size': 65536,
+    'exclude-interface': ['NodeBabyLink'],
+    'route-exclude-address': skipIps.filter((ip) => ip !== '198.18.0.0/16'),
+    'dns-hijack': ['any:53', 'tcp://any:53'],
+    ...(config.tun && typeof config.tun === 'object' ? config.tun : {}),
+  }"""
+SECURITY_DNS_LISTEN_OLD = "  listen: '0.0.0.0:1053',"
+SECURITY_DNS_LISTEN_NEW = "  listen: '127.0.0.1:1053',"
+
+RUNTIME_DEFAULT_REPLACEMENTS = (
+    ("enable = args.enable || true", "enable = args.enable ?? true", "enable 默认值"),
+    ("ruleSet = args.ruleSet || 'all'", "ruleSet = args.ruleSet ?? 'all'", "ruleSet 默认值"),
+    ("regionSet = args.regionSet || 'all'", "regionSet = args.regionSet ?? 'all'", "regionSet 默认值"),
+    ("interfaceName = args.interfaceName || ''", "interfaceName = args.interfaceName ?? ''", "interfaceName 默认值"),
+    (
+        "excludeHighPercentage = !!args.excludeHighPercentage || false",
+        "excludeHighPercentage = args.excludeHighPercentage ?? false",
+        "excludeHighPercentage 默认值",
+    ),
+    ("globalRatioLimit = args.globalRatioLimit || 2", "globalRatioLimit = args.globalRatioLimit ?? 2", "globalRatioLimit 默认值"),
+    ("skipIps = args.skipIps || _skipIps", "skipIps = args.skipIps ?? _skipIps", "skipIps 默认值"),
+    ("defaultDNS = args.defaultDNS || _chinaIpDns", "defaultDNS = args.defaultDNS ?? _chinaIpDns", "defaultDNS 默认值"),
+    ("directDNS = args.directDNS || _chinaIpDns", "directDNS = args.directDNS ?? _chinaIpDns", "directDNS 默认值"),
+    ("chinaDNS = args.chinaDNS || _chinaDohDns", "chinaDNS = args.chinaDNS ?? _chinaDohDns", "chinaDNS 默认值"),
+    ("foreignDNS = args.foreignDNS || _foreignDohDns", "foreignDNS = args.foreignDNS ?? _foreignDohDns", "foreignDNS 默认值"),
+    ("dns = args.dns || false", "dns = args.dns ?? false", "dns 默认值"),
+    ("sniffer = args.sniffer || false", "sniffer = args.sniffer ?? false", "sniffer 默认值"),
+    ("mode = args.mode || ''", "mode = args.mode ?? ''", "mode 默认值"),
+    ("ipv6 = args.ipv6 || false", "ipv6 = args.ipv6 ?? false", "ipv6 默认值"),
+    ("logLevel = args.logLevel || 'error'", "logLevel = args.logLevel ?? 'error'", "logLevel 默认值"),
+    ("githubProxy = args.githubProxy || ''", "githubProxy = args.githubProxy ?? ''", "githubProxy 默认值"),
+)
+RUNTIME_STATE_OLD = "function main(config) {"
+RUNTIME_STATE_NEW = """const runtimeState = {
+  rules: rules.slice(),
+  ruleProviders: JSON.parse(JSON.stringify(ruleProviders)),
+}
+
+function main(config) {"""
+RUNTIME_RESET_JS = """  rules.splice(0, rules.length, ...runtimeState.rules)
+  Object.keys(ruleProviders).forEach((key) => delete ruleProviders[key])
+  Object.assign(ruleProviders, JSON.parse(JSON.stringify(runtimeState.ruleProviders)))
+"""
+PROXY_NORMALIZE_OLD = "  const proxies = config?.proxies || []"
+PROXY_NORMALIZE_NEW = """  if (!Array.isArray(config.proxies)) {
+    config.proxies = []
+  }
+  const proxies = config.proxies"""
+PROXY_UPSERT_OLD = """  config.proxies.push({
+    name: '直连',
+    type: 'direct',
+    udp: true,
+    'routing-mark': 5555,
+  })
+
+  config.proxies.push({
+    name: '拒绝',
+    type: 'reject',
+    udp: false,
+  })"""
+PROXY_UPSERT_NEW = """  const upsertProxy = (proxy) => {
+    const index = proxies.findIndex((item) => item && item.name === proxy.name)
+    if (index >= 0) {
+      proxies[index] = { ...proxies[index], ...proxy }
+    } else {
+      proxies.push(proxy)
+    }
+  }
+  upsertProxy({
+    name: '直连',
+    type: 'direct',
+    udp: true,
+    'routing-mark': 5555,
+  })
+
+  upsertProxy({
+    name: '拒绝',
+    type: 'reject',
+    udp: false,
+  })"""
+RUNTIME_VALIDATION_OLD = """  config['rule-providers'] = ruleProviders
+
+  return config"""
+RUNTIME_VALIDATION_NEW = """  config['rule-providers'] = ruleProviders
+
+  const groupList = config['proxy-groups'] || []
+  const groupNames = groupList.map((group) => group.name)
+  const proxyNames = proxies.map((proxy) => proxy.name).filter(Boolean)
+  const duplicateGroupNames = groupNames.filter((name, index) => groupNames.indexOf(name) !== index)
+  const duplicateProxyNames = proxyNames.filter((name, index) => proxyNames.indexOf(name) !== index)
+  if (duplicateGroupNames.length > 0 || duplicateProxyNames.length > 0) {
+    throw new Error('策略组或代理名重复: ' + [...new Set([...duplicateGroupNames, ...duplicateProxyNames])].join(', '))
+  }
+  const groupNameSet = new Set(groupNames)
+  const proxyNameSet = new Set(proxyNames)
+  const collisions = groupNames.filter((name) => proxyNameSet.has(name))
+  if (collisions.length > 0) {
+    throw new Error('策略组与代理重名: ' + collisions.join(', '))
+  }
+  const knownPolicies = new Set([...groupNameSet, ...proxyNameSet, 'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'COMPATIBLE', 'GLOBAL'])
+  const optionalPolicies = new Set([
+    ...allRegionDefinitions.map((region) => region.name),
+    ...allRegionDefinitions.map((region) => '故障转移-' + region.name),
+    ...serviceConfigs.map((service) => service.name),
+    '故障转移',
+    '其他节点',
+    '故障转移-其他节点',
+    '日本手动',
+  ])
+  const missingTargets = [...new Set(rules.map((rule) => {
+    const parts = rule.split(',').map((part) => part.trim())
+    const type = (parts[0] || '').toUpperCase()
+    return type === 'MATCH' || type === 'FINAL' ? parts[1] : parts[2]
+  }).filter((target) => target && !knownPolicies.has(target) && !optionalPolicies.has(target)))]
+  if (missingTargets.length > 0) {
+    throw new Error('规则目标不存在: ' + missingTargets.join(', '))
+  }
+  const missingMembers = []
+  groupList.forEach((group) => {
+    const members = Array.isArray(group.proxies) ? group.proxies : []
+    members.forEach((member) => {
+      if (!knownPolicies.has(member)) {
+        missingMembers.push(group.name + ' -> ' + member)
+      }
+    })
+  })
+  if (missingMembers.length > 0) {
+    throw new Error('策略组成员不存在: ' + missingMembers.join(', '))
+  }
+
+  return config"""
+
 PIN_REFRESH_HINT = (
     '上游可能已更新。确认可信后运行 python merge_override.py --print-hash，'
     "把打印出的 sha256 换进 custom_rules.yaml 的 expected_sha256"
@@ -518,11 +704,13 @@ def assert_unique_policy_names(script: str) -> None:
 
 
 def build_custom_rules_js(rules: list[str]) -> str:
+    reset = "\n" + RUNTIME_RESET_JS
     if not rules:
-        return "\n  // === 用户自定义优先规则：无 ===\n"
+        return reset + "  // === 用户自定义优先规则：无 ===\n"
     items = ",\n".join(f"    {json.dumps(rule, ensure_ascii=False)}" for rule in rules)
     return (
-        "\n  // === 以下为用户自定义优先规则 ===\n"
+        reset
+        + "  // === 以下为用户自定义优先规则 ===\n"
         f"  rules.unshift(\n{items}\n  )\n"
         "  // === 自定义规则结束 ===\n"
     )
@@ -544,6 +732,35 @@ def replace_exact(
             f"替换失败 [{label}]: 期望出现 {expected} 次，实际 {count} 次。远程脚本格式可能已变"
         )
     return haystack.replace(old, new)
+
+
+def harden_security_config(script: str) -> str:
+    script = replace_once(script, SECURITY_BASE_OLD, SECURITY_BASE_NEW, "安全基础配置")
+    script = replace_once(script, SECURITY_TUN_OLD, SECURITY_TUN_NEW, "TUN 默认配置")
+    return replace_once(
+        script,
+        SECURITY_DNS_LISTEN_OLD,
+        SECURITY_DNS_LISTEN_NEW,
+        "DNS 监听地址",
+    )
+
+
+def fix_runtime_defaults(script: str) -> str:
+    for old, new, label in RUNTIME_DEFAULT_REPLACEMENTS:
+        script = replace_once(script, old, new, label)
+    return script
+
+
+def make_runtime_idempotent(script: str) -> str:
+    script = replace_once(script, RUNTIME_STATE_OLD, RUNTIME_STATE_NEW, "运行时状态快照")
+    script = replace_once(script, PROXY_NORMALIZE_OLD, PROXY_NORMALIZE_NEW, "代理列表规范化")
+    script = replace_once(script, PROXY_UPSERT_OLD, PROXY_UPSERT_NEW, "内置代理幂等写入")
+    return replace_once(
+        script,
+        RUNTIME_VALIDATION_OLD,
+        RUNTIME_VALIDATION_NEW,
+        "运行时策略校验",
+    )
 
 
 class RemoteScript(NamedTuple):
@@ -643,6 +860,7 @@ def merge_script(
         raise MergeError("未找到 'if (!enable) return config' 语句，脚本格式可能已变")
 
     combined = remote_code[: match.end()] + build_custom_rules_js(rules) + remote_code[match.end() :]
+    combined = fix_runtime_defaults(combined)
     combined = replace_once(
         combined, ALL_PROXY_NAMES_OLD, render_all_proxy_names_js(opts), "allProxyNames"
     )
@@ -669,7 +887,8 @@ def merge_script(
         OTHER_PROXIES_GUARD_COUNT,
         "其他节点 判空守卫",
     )
-    return combined
+    combined = harden_security_config(combined)
+    return make_runtime_idempotent(combined)
 
 
 def path_arg(raw: str) -> Path:

@@ -9,11 +9,90 @@ import yaml
 import merge_override as mo
 
 FIXTURE = """\
+const rules = []
+const ruleProviders = {}
+const allRegionDefinitions = []
+const serviceConfigs = []
+const _skipIps = ''
+const _chinaIpDns = ''
+const _chinaDohDns = ''
+const _foreignDohDns = ''
+const args = {}
+let {
+  enable = args.enable || true,
+  ruleSet = args.ruleSet || 'all',
+  regionSet = args.regionSet || 'all',
+  interfaceName = args.interfaceName || '',
+  excludeHighPercentage = !!args.excludeHighPercentage || false,
+  globalRatioLimit = args.globalRatioLimit || 2,
+  skipIps = args.skipIps || _skipIps,
+  defaultDNS = args.defaultDNS || _chinaIpDns,
+  directDNS = args.directDNS || _chinaIpDns,
+  chinaDNS = args.chinaDNS || _chinaDohDns,
+  foreignDNS = args.foreignDNS || _foreignDohDns,
+  dns = args.dns || false,
+  sniffer = args.sniffer || false,
+  mode = args.mode || '',
+  ipv6 = args.ipv6 || false,
+  logLevel = args.logLevel || 'error',
+  githubProxy = args.githubProxy || '',
+} = args
+
 function main(config) {
   if (!enable) return config
   const proxies = config?.proxies || []
   const otherProxies = []
   const regionGroups = {}
+  const dnsConfig = {
+    listen: '0.0.0.0:1053',
+  }
+  const ipv6 = false
+  const skipIps = []
+
+  config['allow-lan'] = true
+  config['bind-address'] = '*'
+  config['mode'] = 'rule'
+  config['ipv6'] = !!ipv6
+  config['external-controller'] = '127.0.0.1:9090'
+  config['external-controller-cors'] = {
+    'allow-origins': ['*'],
+    'allow-private-network': true,
+  }
+  config['secret'] = 'YaNet'
+  config['port'] = 7890
+  config['socks-port'] = 7891
+  config['mixed-port'] = 7892
+  config['redir-port'] = 7893
+  config['tproxy-port'] = 7894
+
+  config['tun'] = {
+    enable: true,
+    stack: 'mixed',
+    device: 'utun1999',
+    'auto-route': true,
+    'auto-redirect': true,
+    'auto-detect-interface': true,
+    'strict-route': true,
+    mtu: 1500,
+    gso: true,
+    'gso-max-size': 65536,
+    'exclude-interface': ['NodeBabyLink'],
+    'route-exclude-address': skipIps.filter((ip) => ip !== '198.18.0.0/16'),
+    'dns-hijack': ['any:53', 'tcp://any:53'],
+  }
+
+  config.proxies.push({
+    name: '直连',
+    type: 'direct',
+    udp: true,
+    'routing-mark': 5555,
+  })
+
+  config.proxies.push({
+    name: '拒绝',
+    type: 'reject',
+    udp: false,
+  })
 
   const generatedRegionGroups = []
 
@@ -50,6 +129,10 @@ function main(config) {
       proxies: ['默认节点', '国内网站', ...regionGroupNames],
     }
   )
+  config['proxy-groups'] = [...functionalGroups, ...generatedRegionGroups]
+  config['rules'] = rules
+  config['rule-providers'] = ruleProviders
+
   return config
 }
 """
@@ -107,6 +190,35 @@ def test_merge_script_injects_groups_and_rules():
     assert out.count("const functionalGroups = []") == 1
     assert "proxies: [...regionGroupNames, '其他节点', '直连']" not in out
     assert "groupProxies = ['默认节点', ...regionGroupNames, '直连']" not in out
+
+
+def test_merge_script_hardens_security_defaults():
+    out = mo.merge_script(FIXTURE, [])
+    assert "config['allow-lan'] = config['allow-lan'] ?? false" in out
+    assert "config['bind-address'] = config['bind-address'] ??" in out
+    assert "config['external-controller'] = config['external-controller'] ??" in out
+    assert "config['external-controller-cors'] = config['external-controller-cors'] ??" in out
+    assert "'allow-origins': []" in out
+    assert "'allow-private-network': false" in out
+    assert "config['secret'] = 'YaNet'" not in out
+    assert "config['port'] = config['port'] ?? 7890" in out
+    assert "enable: false" in out
+    assert "...(config.tun && typeof config.tun === 'object' ? config.tun : {})" in out
+    assert "listen: '127.0.0.1:1053'" in out
+
+
+def test_merge_script_fixes_runtime_defaults_and_state():
+    out = mo.merge_script(FIXTURE, [])
+    assert "enable = args.enable ?? true" in out
+    assert "globalRatioLimit = args.globalRatioLimit ?? 2" in out
+    assert "dns = args.dns ?? false" in out
+    assert "const runtimeState = {" in out
+    assert "rules.splice(0, rules.length, ...runtimeState.rules)" in out
+    assert "Object.keys(ruleProviders).forEach((key) => delete ruleProviders[key])" in out
+    assert "Array.isArray(config.proxies)" in out
+    assert "const upsertProxy = (proxy) =>" in out
+    assert "规则目标不存在" in out
+    assert "策略组成员不存在" in out
 
 
 def test_merge_script_fails_when_anchor_missing():

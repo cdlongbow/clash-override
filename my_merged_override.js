@@ -74,23 +74,23 @@ args = {
  * 如果是直接在软件中粘贴脚本的，就手动修改下面这几个变量实现自定义配置
  */
 let {
-  enable = args.enable || true,
-  ruleSet = args.ruleSet || 'all', // 支持 'all' 或 'openai,youtube,ads' 这种格式
-  regionSet = args.regionSet || 'all', // 匹配 regionDefinitions.name 前两个字母 (严格大小写)
-  interfaceName = args.interfaceName || '',
-  excludeHighPercentage = !!args.excludeHighPercentage || false,
-  globalRatioLimit = args.globalRatioLimit || 2,
-  skipIps = args.skipIps || _skipIps,
-  defaultDNS = args.defaultDNS || _chinaIpDns,
-  directDNS = args.directDNS || _chinaIpDns,
-  chinaDNS = args.chinaDNS || _chinaDohDns,
-  foreignDNS = args.foreignDNS || _foreignDohDns,
-  dns = args.dns || false,
-  sniffer = args.sniffer || false,
-  mode = args.mode || '',
-  ipv6 = args.ipv6 || false,
-  logLevel = args.logLevel || 'error',
-  githubProxy = args.githubProxy || '',
+  enable = args.enable ?? true,
+  ruleSet = args.ruleSet ?? 'all', // 支持 'all' 或 'openai,youtube,ads' 这种格式
+  regionSet = args.regionSet ?? 'all', // 匹配 regionDefinitions.name 前两个字母 (严格大小写)
+  interfaceName = args.interfaceName ?? '',
+  excludeHighPercentage = args.excludeHighPercentage ?? false,
+  globalRatioLimit = args.globalRatioLimit ?? 2,
+  skipIps = args.skipIps ?? _skipIps,
+  defaultDNS = args.defaultDNS ?? _chinaIpDns,
+  directDNS = args.directDNS ?? _chinaIpDns,
+  chinaDNS = args.chinaDNS ?? _chinaDohDns,
+  foreignDNS = args.foreignDNS ?? _foreignDohDns,
+  dns = args.dns ?? false,
+  sniffer = args.sniffer ?? false,
+  mode = args.mode ?? '',
+  ipv6 = args.ipv6 ?? false,
+  logLevel = args.logLevel ?? 'error',
+  githubProxy = args.githubProxy ?? '',
 } = args
 
 /**
@@ -281,7 +281,7 @@ if (regionSet === 'all') {
 
 const dnsConfig = {
   enable: !!dns,
-  listen: '0.0.0.0:1053',
+  listen: '127.0.0.1:1053',
   ipv6: !!ipv6,
   'log-level': logLevel,
   'prefer-h3': false,
@@ -560,10 +560,18 @@ const serviceConfigs = [
 
 // --- 3. 主入口 ---
 
+const runtimeState = {
+  rules: rules.slice(),
+  ruleProviders: JSON.parse(JSON.stringify(ruleProviders)),
+}
+
 function main(config) {
   if (!enable) return config
 
 
+  rules.splice(0, rules.length, ...runtimeState.rules)
+  Object.keys(ruleProviders).forEach((key) => delete ruleProviders[key])
+  Object.assign(ruleProviders, JSON.parse(JSON.stringify(runtimeState.ruleProviders)))
   // === 以下为用户自定义优先规则 ===
   rules.unshift(
     "DOMAIN-SUFFIX,libredmm.com,DIRECT",
@@ -615,7 +623,10 @@ function main(config) {
     "DOMAIN-KEYWORD,mgstage,JP日本"
   )
   // === 自定义规则结束 ===
-  const proxies = config?.proxies || []
+  if (!Array.isArray(config.proxies)) {
+    config.proxies = []
+  }
+  const proxies = config.proxies
   const proxyCount = proxies.length
   const proxyProviderCount =
     typeof config?.['proxy-providers'] === 'object' ? Object.keys(config['proxy-providers']).length : 0
@@ -625,21 +636,20 @@ function main(config) {
   }
 
   // 3.1 覆盖基础配置
-  config['allow-lan'] = true
-  config['bind-address'] = '*'
+  config['allow-lan'] = config['allow-lan'] ?? false
+  config['bind-address'] = config['bind-address'] ?? (config['allow-lan'] ? '*' : '127.0.0.1')
   config['mode'] = 'rule'
   config['ipv6'] = !!ipv6
-  config['external-controller'] = '127.0.0.1:9090'
-  config['external-controller-cors'] = {
-    'allow-origins': ['*'],
-    'allow-private-network': true,
+  config['external-controller'] = config['external-controller'] ?? '127.0.0.1:9090'
+  config['external-controller-cors'] = config['external-controller-cors'] ?? {
+    'allow-origins': [],
+    'allow-private-network': false,
   }
-  config['secret'] = 'YaNet'
-  config['port'] = 7890
-  config['socks-port'] = 7891
-  config['mixed-port'] = 7892
-  config['redir-port'] = 7893
-  config['tproxy-port'] = 7894
+  config['port'] = config['port'] ?? 7890
+  config['socks-port'] = config['socks-port'] ?? 7891
+  config['mixed-port'] = config['mixed-port'] ?? 7892
+  config['redir-port'] = config['redir-port'] ?? 7893
+  config['tproxy-port'] = config['tproxy-port'] ?? 7894
   config['external-ui'] = 'ui'
   config['external-ui-url'] = `${githubProxy}https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip`
   if (config.dns?.['proxy-server-nameserver']) {
@@ -703,7 +713,7 @@ function main(config) {
     server: 'cn.ntp.org.cn',
   }
   config['tun'] = {
-    enable: true,
+    enable: false,
     stack: 'mixed',
     device: 'utun1999',
     'auto-route': true,
@@ -716,6 +726,7 @@ function main(config) {
     'exclude-interface': ['NodeBabyLink'],
     'route-exclude-address': skipIps.filter((ip) => ip !== '198.18.0.0/16'),
     'dns-hijack': ['any:53', 'tcp://any:53'],
+    ...(config.tun && typeof config.tun === 'object' ? config.tun : {}),
   }
   config['geox-url'] = {
     geoip: `${githubProxy}https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip-lite.dat`,
@@ -724,14 +735,22 @@ function main(config) {
     asn: `${githubProxy}https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb`,
   }
 
-  config.proxies.push({
+  const upsertProxy = (proxy) => {
+    const index = proxies.findIndex((item) => item && item.name === proxy.name)
+    if (index >= 0) {
+      proxies[index] = { ...proxies[index], ...proxy }
+    } else {
+      proxies.push(proxy)
+    }
+  }
+  upsertProxy({
     name: '直连',
     type: 'direct',
     udp: true,
     'routing-mark': 5555,
   })
 
-  config.proxies.push({
+  upsertProxy({
     name: '拒绝',
     type: 'reject',
     udp: false,
@@ -1047,6 +1066,51 @@ function main(config) {
 
   config['rules'] = rules
   config['rule-providers'] = ruleProviders
+
+  const groupList = config['proxy-groups'] || []
+  const groupNames = groupList.map((group) => group.name)
+  const proxyNames = proxies.map((proxy) => proxy.name).filter(Boolean)
+  const duplicateGroupNames = groupNames.filter((name, index) => groupNames.indexOf(name) !== index)
+  const duplicateProxyNames = proxyNames.filter((name, index) => proxyNames.indexOf(name) !== index)
+  if (duplicateGroupNames.length > 0 || duplicateProxyNames.length > 0) {
+    throw new Error('策略组或代理名重复: ' + [...new Set([...duplicateGroupNames, ...duplicateProxyNames])].join(', '))
+  }
+  const groupNameSet = new Set(groupNames)
+  const proxyNameSet = new Set(proxyNames)
+  const collisions = groupNames.filter((name) => proxyNameSet.has(name))
+  if (collisions.length > 0) {
+    throw new Error('策略组与代理重名: ' + collisions.join(', '))
+  }
+  const knownPolicies = new Set([...groupNameSet, ...proxyNameSet, 'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'COMPATIBLE', 'GLOBAL'])
+  const optionalPolicies = new Set([
+    ...allRegionDefinitions.map((region) => region.name),
+    ...allRegionDefinitions.map((region) => '故障转移-' + region.name),
+    ...serviceConfigs.map((service) => service.name),
+    '故障转移',
+    '其他节点',
+    '故障转移-其他节点',
+    '日本手动',
+  ])
+  const missingTargets = [...new Set(rules.map((rule) => {
+    const parts = rule.split(',').map((part) => part.trim())
+    const type = (parts[0] || '').toUpperCase()
+    return type === 'MATCH' || type === 'FINAL' ? parts[1] : parts[2]
+  }).filter((target) => target && !knownPolicies.has(target) && !optionalPolicies.has(target)))]
+  if (missingTargets.length > 0) {
+    throw new Error('规则目标不存在: ' + missingTargets.join(', '))
+  }
+  const missingMembers = []
+  groupList.forEach((group) => {
+    const members = Array.isArray(group.proxies) ? group.proxies : []
+    members.forEach((member) => {
+      if (!knownPolicies.has(member)) {
+        missingMembers.push(group.name + ' -> ' + member)
+      }
+    })
+  })
+  if (missingMembers.length > 0) {
+    throw new Error('策略组成员不存在: ' + missingMembers.join(', '))
+  }
 
   return config
 }
