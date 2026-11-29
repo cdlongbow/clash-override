@@ -345,6 +345,29 @@ def test_load_rules_rejects_match_without_target(tmp_path: Path):
         mo.load_rules(path)
 
 
+def test_load_rules_rejects_match_with_extra_field(tmp_path: Path):
+    path = write_yaml(tmp_path, "rules:\n  - MATCH,默认节点,extra\n")
+    with pytest.raises(mo.MergeError, match="只能包含类型和策略"):
+        mo.load_rules(path)
+
+
+def test_load_rules_rejects_unknown_extra_option(tmp_path: Path):
+    path = write_yaml(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,默认节点,extra\n")
+    with pytest.raises(mo.MergeError, match="仅 IP/GEOIP"):
+        mo.load_rules(path)
+
+
+def test_load_rules_accepts_no_resolve_for_geoip(tmp_path: Path):
+    path = write_yaml(tmp_path, "rules:\n  - GEOIP,cn,直连,no-resolve\n")
+    assert mo.load_rules(path) == ["GEOIP,cn,直连,no-resolve"]
+
+
+def test_load_rules_rejects_no_resolve_for_domain(tmp_path: Path):
+    path = write_yaml(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,直连,no-resolve\n")
+    with pytest.raises(mo.MergeError, match="仅 IP/GEOIP"):
+        mo.load_rules(path)
+
+
 def test_load_rules_reports_yaml_error(tmp_path: Path):
     path = write_yaml(tmp_path, "rules: [unclosed\n")
     with pytest.raises(mo.MergeError, match="不是合法 YAML"):

@@ -42,7 +42,7 @@ drop_name_tokens: [直连, 拒绝, 放行, 屏蔽, 拦截, direct, reject, pass,
 
 订阅里常见的入口类条目会被自动剔除，不再混进「其他节点」「自动选择」：`type` 属于 `drop_proxy_types` 的条目（direct / reject 等），以及名字第一个片段命中 `drop_name_tokens` 的条目（例如 `直连|双线` 的首段 `直连`）。片段按 `|`、`/`、`-`、`_`、`.`、`,`、`:`、空格切分，命中规则是整段相等，因此 `HK Direct 专线` 这类真节点会被保留。想再剔除公益订阅里的广告条目，把它的名字首段加进 `drop_name_tokens` 即可。
 
-规则类型有白名单校验：`DOMAIN` / `DOMAIN-SUFFIX` / `DOMAIN-KEYWORD` / `DOMAIN-REGEX` / `GEOSITE` / `GEOIP` / `IP-CIDR` / `IP-CIDR6` / `SRC-IP-CIDR` / `IP-SUFFIX` / `DST-PORT` / `SRC-PORT` / `PROCESS` / `PROCESS-NAME` / `RULE-SET` / `NETWORK` / `IN-TYPE` / `UID` / `SUB-RULE` / `MATCH` / `FINAL`。`MATCH`、`FINAL` 写成 `MATCH,策略组` 两段式，其余类型必须是 `类型,匹配内容,策略[,no-resolve]`。
+规则类型有白名单校验：`DOMAIN` / `DOMAIN-SUFFIX` / `DOMAIN-KEYWORD` / `DOMAIN-REGEX` / `GEOSITE` / `GEOIP` / `IP-CIDR` / `IP-CIDR6` / `SRC-IP-CIDR` / `IP-SUFFIX` / `DST-PORT` / `SRC-PORT` / `PROCESS` / `PROCESS-NAME` / `RULE-SET` / `NETWORK` / `IN-TYPE` / `UID` / `SUB-RULE` / `MATCH` / `FINAL`。`MATCH`、`FINAL` 写成 `MATCH,策略组` 两段式，其余类型必须是 `类型,匹配内容,策略`；仅 IP/GEOIP 类型可在末尾追加 `no-resolve`。
 
 ### 2. 生成覆盖脚本
 

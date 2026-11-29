@@ -36,6 +36,9 @@ MAX_SCRIPT_BYTES = 2 * 1024 * 1024
 MAX_REDIRECTS = 5
 
 MATCH_TYPES = frozenset({"MATCH", "FINAL"})
+NO_RESOLVE_TYPES = frozenset(
+    {"IP-CIDR", "IP-CIDR6", "SRC-IP-CIDR", "SRC-IP-CIDR6", "GEOIP"}
+)
 RULE_TYPES = frozenset(
     {
         "DOMAIN",
@@ -642,6 +645,17 @@ def parse_rules(raw_rules: object, path: Path) -> list[str]:
         if len(parts) < fields:
             expected = "类型,策略" if is_terminator else "类型,匹配内容,策略"
             raise MergeError(f"{path} 第 {index} 条规则格式无效，应为 {expected}: {rule}")
+        if is_terminator and len(parts) != 2:
+            raise MergeError(f"{path} 第 {index} 条 MATCH/FINAL 规则只能包含类型和策略: {rule}")
+        if not is_terminator:
+            if len(parts) > 4:
+                raise MergeError(f"{path} 第 {index} 条规则字段过多: {rule}")
+            if len(parts) == 4 and (
+                rule_type not in NO_RESOLVE_TYPES or parts[3].lower() != "no-resolve"
+            ):
+                raise MergeError(
+                    f"{path} 第 {index} 条规则仅 IP/GEOIP 类型可使用 no-resolve: {rule}"
+                )
         required = ((1, "策略"),) if is_terminator else ((1, "匹配内容"), (2, "策略"))
         for position, label in required:
             if not parts[position]:
