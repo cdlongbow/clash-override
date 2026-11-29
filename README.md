@@ -142,7 +142,7 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 
 1. 依次尝试多个 CDN / GitHub 源拉取最新 YaNet 优化脚本，全部失败时回退本地缓存
 2. 读取 `custom_rules.yaml`，先做规则语法校验（类型白名单、字段完整性、YAML 合法性）
-3. 在 `if (!enable) return config` 后一次性 `rules.unshift(...)` 注入，自定义规则优先级最高
+3. 在 `if (!enable) return config` 后循环插入自定义规则，自定义规则优先级最高
 4. 剔除 direct/reject 类与 `直连|xxx` 形式的入口条目，再注入「自动选择」「故障转移」全局策略组；「其他节点」默认改为 url-test
 5. 用产物里静态出现的策略组名校验所有自定义规则的目标策略，缺失即报错
 6. 校验产物策略名唯一，重名会让 Clash 整体拒载
@@ -152,11 +152,11 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 
 ## 安全默认值
 
-生成脚本默认采用本机回环监听：
+生成脚本默认开放家庭局域网，控制面保持本机访问：
 
-- `allow-lan` 默认关闭，`bind-address` 默认 `127.0.0.1`。
+- `allow-lan` 默认开启，`bind-address` 默认 `*`，方便家庭设备直接使用；订阅中显式设置 `allow-lan: false` 可关闭。
 - TUN 默认关闭；订阅中已有的 `tun` 配置会保留。
-- 控制器默认 `127.0.0.1:9090`，CORS 默认空白名单。
+- 控制器默认 `127.0.0.1:9090`，CORS 默认空白名单，控制面保持本机访问。
 - DNS 默认监听 `127.0.0.1:1053`。
 - 脚本不再写入固定控制器密钥；订阅中已有的密钥、控制器、CORS 和端口配置会保留。
 

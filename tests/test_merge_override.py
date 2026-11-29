@@ -255,7 +255,7 @@ def test_merge_script_injects_groups_and_rules():
 
 def test_merge_script_hardens_security_defaults():
     out = mo.merge_script(FIXTURE, [])
-    assert "config['allow-lan'] = config['allow-lan'] ?? false" in out
+    assert "config['allow-lan'] = config['allow-lan'] ?? true" in out
     assert "config['bind-address'] = config['bind-address'] ??" in out
     assert "config['external-controller'] = config['external-controller'] ??" in out
     assert "config['external-controller-cors'] = config['external-controller-cors'] ??" in out

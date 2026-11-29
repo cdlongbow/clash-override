@@ -207,10 +207,10 @@ def test_artifact_groups_are_unique_and_capped(artifact_summary: dict):
     assert len([g for g in groups if g["type"] == "fallback"]) == len(failover_subs)
 
 
-def test_artifact_security_defaults_are_restrictive(artifact_summary: dict):
+def test_artifact_security_defaults_allow_lan(artifact_summary: dict):
     security = artifact_summary["security"]
-    assert security["allowLan"] is False
-    assert security["bindAddress"] == "127.0.0.1"
+    assert security["allowLan"] is True
+    assert security["bindAddress"] == "*"
     assert security["controller"] == "127.0.0.1:9090"
     assert security["cors"] == {"allow-origins": [], "allow-private-network": False}
     assert security["secret"] is None

@@ -641,7 +641,7 @@ function main(config) {
   }
 
   // 3.1 覆盖基础配置
-  config['allow-lan'] = config['allow-lan'] ?? false
+  config['allow-lan'] = config['allow-lan'] ?? true
   config['bind-address'] = config['bind-address'] ?? (config['allow-lan'] ? '*' : '127.0.0.1')
   config['mode'] = 'rule'
   config['ipv6'] = !!ipv6

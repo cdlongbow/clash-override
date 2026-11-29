@@ -127,7 +127,7 @@ SECURITY_BASE_OLD = """  config['allow-lan'] = true
   config['mixed-port'] = 7892
   config['redir-port'] = 7893
   config['tproxy-port'] = 7894"""
-SECURITY_BASE_NEW = """  config['allow-lan'] = config['allow-lan'] ?? false
+SECURITY_BASE_NEW = """  config['allow-lan'] = config['allow-lan'] ?? true
   config['bind-address'] = config['bind-address'] ?? (config['allow-lan'] ? '*' : '127.0.0.1')
   config['mode'] = 'rule'
   config['ipv6'] = !!ipv6
