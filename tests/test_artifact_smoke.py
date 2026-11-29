@@ -82,6 +82,9 @@ try {
   providerOk = false
   providerError = String(error)
 }
+const providerGroups = providerConfig['proxy-groups'] || []
+const providerAutoUse = (providerGroups.find((group) => group.name === '自动选择') || {}).use || []
+const providerOtherUse = (providerGroups.find((group) => group.name === '其他节点') || {}).use || []
 
 const ratioConfig = makeConfig(['JP high | x1.5'])
 loadMain({ globalRatioLimit: 0 })(ratioConfig)
@@ -105,7 +108,7 @@ try {
   missingTargetError = String(error)
 }
 
-console.log(JSON.stringify({ disableUnchanged, idempotent, providerOk, providerError, ratioExcluded, duplicateError, missingTargetError }))
+console.log(JSON.stringify({ disableUnchanged, idempotent, providerOk, providerError, providerAutoUse, providerOtherUse, ratioExcluded, duplicateError, missingTargetError }))
 """
 
 
@@ -145,6 +148,8 @@ def test_artifact_runtime_contracts(runtime_summary: dict):
     assert runtime_summary["disableUnchanged"] is True
     assert runtime_summary["idempotent"] is True
     assert runtime_summary["providerOk"] is True, runtime_summary["providerError"]
+    assert runtime_summary["providerAutoUse"] == ["test"]
+    assert runtime_summary["providerOtherUse"] == ["test"]
     assert runtime_summary["ratioExcluded"] is True
     assert "策略组或代理名重复" in runtime_summary["duplicateError"]
     assert "规则目标不存在: 不存在的组" in runtime_summary["missingTargetError"]

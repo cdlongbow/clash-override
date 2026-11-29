@@ -105,6 +105,10 @@ function main(config) {
     'dns-hijack': ['any:53', 'tcp://any:53'],
   }
 
+  const proxyCount = proxies.length
+  const proxyProviderCount =
+    typeof config?.['proxy-providers'] === 'object' ? Object.keys(config['proxy-providers']).length : 0
+
   config.proxies.push({
     name: '直连',
     type: 'direct',
@@ -783,6 +787,8 @@ def test_auto_select_sampling_and_proxy_exclusion():
     options = mo.MergeOptions(auto_select_max=20)
     js = (
         "const groupBaseOption = {}\n"
+        "const providerNames = []\n"
+        "const useAllProviders = false\n"
         "const regionGroups = { R1: { proxies: "
         + json.dumps(r1 + ["\u76f4\u8fde|\u53cc\u7ebf"], ensure_ascii=False)
         + " }, R2: { proxies: "
@@ -893,6 +899,8 @@ def test_manual_japan_group_tracks_japan_members():
     def run(groups):
         js = (
             "const groupBaseOption = {}\n"
+            "const providerNames = []\n"
+            "const useAllProviders = false\n"
             "const usableProxyNames = []\n"
             "const generatedRegionGroups = "
             + json.dumps(groups, ensure_ascii=False)
@@ -1026,6 +1034,13 @@ def test_other_group_type_select_keeps_manual_choice():
 def test_other_group_type_url_test_by_default():
     merged = mo.merge_script(FIXTURE, [])
     assert "      type: 'url-test',\n      tolerance: 50,\n      proxies: otherNodeNames," in merged
+
+
+def test_merge_script_renders_provider_use():
+    merged = mo.merge_script(FIXTURE, [])
+    assert "const useAllProviders = proxyCount === 0 && proxyProviderCount > 0" in merged
+    assert "...(useAllProviders ? { use: providerNames } : {})" in merged
+    assert "(otherNodeNames.length > 0 || useAllProviders)" in merged
 
 
 def test_other_nodes_get_failover_group():

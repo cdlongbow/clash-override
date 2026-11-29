@@ -65,6 +65,7 @@ const groups = (out['proxy-groups'] || []).map((g) => ({
   name: g.name,
   type: g.type || '',
   proxies: Array.isArray(g.proxies) ? g.proxies : [],
+  use: Array.isArray(g.use) ? g.use : [],
 }))
 console.log(JSON.stringify({ groups, rules: out.rules || [] }))
 """
@@ -73,6 +74,10 @@ console.log(JSON.stringify({ groups, rules: out.rules || [] }))
 def leading_token(name: str) -> str:
     parts = [part for part in TOKEN_SPLIT.split(name.strip().lower()) if part]
     return parts[0] if parts else ""
+
+
+def group_member_count(group: dict) -> int:
+    return len(group.get("proxies", [])) + len(group.get("use", []))
 
 
 def display_width(text: str) -> int:
@@ -158,7 +163,7 @@ def inspect(
         problems.append("策略组重名，Clash 会整体拒载: " + "、".join(duplicated))
 
     for group in groups:
-        if not group.get("proxies"):
+        if not group.get("proxies") and not group.get("use"):
             problems.append(f"策略组 {group['name']} 成员为空，Clash 会拒载")
 
     for group in groups:
@@ -192,7 +197,7 @@ def print_table(summary: dict, auto_max: int) -> None:
     header = pad("策略组", name_width) + "  类型        成员  备注"
     print(header)
     print("-" * (name_width + 28))
-    for group in sorted(groups, key=lambda item: (-len(item.get("proxies", [])), item["name"])):
+    for group in sorted(groups, key=lambda item: (-group_member_count(item), item["name"])):
         notes: list[str] = []
         if (
             group.get("name") == AUTO_GROUP_NAME
@@ -203,14 +208,16 @@ def print_table(summary: dict, auto_max: int) -> None:
             notes.append(f"超过上限 {auto_max}")
         if group["name"].startswith(mo.FAILOVER_PREFIX):
             notes.append("故障转移子组")
-        if not group.get("proxies"):
+        if not group.get("proxies") and not group.get("use"):
             notes.append("空组")
+        if group.get("use"):
+            notes.append("provider")
         print(
             pad(group["name"], name_width)
             + "  "
             + pad(group.get("type", ""), 10)
             + "  "
-            + f"{len(group.get('proxies', [])):>4}  "
+            + f"{group_member_count(group):>4}  "
             + "，".join(notes)
         )
 

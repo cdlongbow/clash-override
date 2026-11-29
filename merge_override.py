@@ -100,11 +100,15 @@ KNOWN_CONFIG_KEYS = frozenset(
 )
 OTHER_GROUP_OLD = "      type: 'select',\n      proxies: otherProxies,"
 OTHER_GROUP_URL_TEST_NEW = (
-    "      type: 'url-test',\n      tolerance: 50,\n      proxies: otherNodeNames,"
+    "      type: 'url-test',\n      tolerance: 50,\n      proxies: otherNodeNames,\n"
+    "      ...(useAllProviders ? { use: providerNames } : {}),"
 )
-OTHER_GROUP_SELECT_NEW = "      type: 'select',\n      proxies: otherNodeNames,"
+OTHER_GROUP_SELECT_NEW = (
+    "      type: 'select',\n      proxies: otherNodeNames,\n"
+    "      ...(useAllProviders ? { use: providerNames } : {}),"
+)
 OTHER_PROXIES_GUARD_OLD = 'otherProxies.length > 0'
-OTHER_PROXIES_GUARD_NEW = 'otherNodeNames.length > 0'
+OTHER_PROXIES_GUARD_NEW = '(otherNodeNames.length > 0 || useAllProviders)'
 OTHER_PROXIES_GUARD_COUNT = 2
 
 SECURITY_BASE_OLD = """  config['allow-lan'] = true
@@ -209,6 +213,14 @@ PROXY_NORMALIZE_NEW = """  if (!Array.isArray(config.proxies)) {
     config.proxies = []
   }
   const proxies = config.proxies"""
+PROVIDER_STATE_OLD = """  const proxyCount = proxies.length
+  const proxyProviderCount =
+    typeof config?.['proxy-providers'] === 'object' ? Object.keys(config['proxy-providers']).length : 0"""
+PROVIDER_STATE_NEW = """  const proxyCount = proxies.length
+  const providerNames =
+    typeof config?.['proxy-providers'] === 'object' ? Object.keys(config['proxy-providers']) : []
+  const proxyProviderCount = providerNames.length
+  const useAllProviders = proxyCount === 0 && proxyProviderCount > 0"""
 PROXY_UPSERT_OLD = """  config.proxies.push({
     name: '直连',
     type: 'direct',
@@ -440,6 +452,7 @@ FUNCTIONAL_GROUPS_NEW = """  const functionalGroups = []
     type: 'url-test',
     tolerance: 50,
     proxies: autoSelectProxies.length > 0 ? autoSelectProxies : ['直连'],
+    ...(useAllProviders ? { use: providerNames } : {}),
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Available.png',
   })
 
@@ -935,6 +948,7 @@ def pin_resource_urls(script: str) -> str:
 def make_runtime_idempotent(script: str) -> str:
     script = replace_once(script, RUNTIME_STATE_OLD, RUNTIME_STATE_NEW, "运行时状态快照")
     script = replace_once(script, PROXY_NORMALIZE_OLD, PROXY_NORMALIZE_NEW, "代理列表规范化")
+    script = replace_once(script, PROVIDER_STATE_OLD, PROVIDER_STATE_NEW, "Provider 状态")
     script = replace_once(script, PROXY_UPSERT_OLD, PROXY_UPSERT_NEW, "内置代理幂等写入")
     return replace_once(
         script,

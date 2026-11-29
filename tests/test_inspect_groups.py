@@ -48,6 +48,16 @@ def test_inspect_zero_auto_limit_means_unlimited():
     assert ig.inspect(summary, auto_max=0) == []
 
 
+def test_inspect_accepts_provider_only_group():
+    summary = {
+        "groups": [
+            {"name": "自动选择", "type": "url-test", "proxies": [], "use": ["provider-a"]},
+        ]
+    }
+    assert ig.inspect(summary, auto_max=80) == []
+    assert ig.group_member_count(summary["groups"][0]) == 1
+
+
 def test_inspect_uses_custom_drop_tokens():
     summary = {
         "groups": [

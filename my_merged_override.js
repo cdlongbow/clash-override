@@ -628,8 +628,10 @@ function main(config) {
   }
   const proxies = config.proxies
   const proxyCount = proxies.length
-  const proxyProviderCount =
-    typeof config?.['proxy-providers'] === 'object' ? Object.keys(config['proxy-providers']).length : 0
+  const providerNames =
+    typeof config?.['proxy-providers'] === 'object' ? Object.keys(config['proxy-providers']) : []
+  const proxyProviderCount = providerNames.length
+  const useAllProviders = proxyCount === 0 && proxyProviderCount > 0
 
   if (proxyCount === 0 && proxyProviderCount === 0) {
     throw new Error('配置文件中未找到任何代理')
@@ -861,13 +863,14 @@ function main(config) {
 
   const regionGroupNames = generatedRegionGroups.map((g) => g.name).sort()
 
-  if (otherNodeNames.length > 0) {
+  if ((otherNodeNames.length > 0 || useAllProviders)) {
     generatedRegionGroups.push({
       ...groupBaseOption,
       name: '其他节点',
       type: 'url-test',
       tolerance: 50,
       proxies: otherNodeNames,
+      ...(useAllProviders ? { use: providerNames } : {}),
       icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/World_Map.png',
     })
   }
@@ -928,6 +931,7 @@ function main(config) {
     type: 'url-test',
     tolerance: 50,
     proxies: autoSelectProxies.length > 0 ? autoSelectProxies : ['直连'],
+    ...(useAllProviders ? { use: providerNames } : {}),
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Available.png',
   })
 
@@ -988,7 +992,7 @@ function main(config) {
     ...groupBaseOption,
     name: '默认节点',
     type: 'select',
-    proxies: ['自动选择', ...(fallbackGroupNames.length > 0 ? ['故障转移'] : []), ...manualRegionGroupNames, ...regionGroupNames, '其他节点', '直连'].filter((n) => n !== '其他节点' || otherNodeNames.length > 0),
+    proxies: ['自动选择', ...(fallbackGroupNames.length > 0 ? ['故障转移'] : []), ...manualRegionGroupNames, ...regionGroupNames, '其他节点', '直连'].filter((n) => n !== '其他节点' || (otherNodeNames.length > 0 || useAllProviders)),
     icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Proxy.png',
   })
 
