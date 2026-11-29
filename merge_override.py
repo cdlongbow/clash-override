@@ -12,6 +12,7 @@ import time
 from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
+from urllib.parse import urljoin, urlparse
 
 import requests
 import yaml
@@ -31,6 +32,8 @@ REMOTE_URLS = [
 ENABLE_PATTERN = re.compile(r"(if\s*\(!enable\)\s*return\s+config\s*;?\s*\n)")
 REQUEST_HEADERS = {"User-Agent": "clash-override/1.1"}
 REQUEST_TIMEOUT = 15
+MAX_SCRIPT_BYTES = 2 * 1024 * 1024
+MAX_REDIRECTS = 5
 
 MATCH_TYPES = frozenset({"MATCH", "FINAL"})
 RULE_TYPES = frozenset(
@@ -825,6 +828,10 @@ def sha256_of(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def sha256_bytes(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
 def cache_age_days(path: Path) -> float:
     return max(0.0, (time.time() - path.stat().st_mtime) / 86400.0)
 
@@ -854,46 +861,77 @@ def download_remote(
     timeout: int = REQUEST_TIMEOUT,
     expected_sha256: set[str] | None = None,
     write_cache: bool = True,
+    require_sha256: bool = False,
 ) -> RemoteScript:
     pinned = {value.strip().lower() for value in expected_sha256 or set() if value.strip()}
+    if require_sha256 and not pinned:
+        raise MergeError("--require-sha256 需要至少配置一个 expected_sha256")
     net_errors: list[str] = []
     invalid: list[str] = []
     sha_mismatch = False
     for url in urls:
         print(f"正在下载远程脚本: {url}")
+        current_url = url
         try:
-            resp = requests.get(url, timeout=timeout, headers=REQUEST_HEADERS)
-            resp.raise_for_status()
-            text = resp.text
+            for redirect_count in range(MAX_REDIRECTS + 1):
+                resp = requests.get(
+                    current_url,
+                    timeout=timeout,
+                    headers=REQUEST_HEADERS,
+                    allow_redirects=False,
+                )
+                if resp.status_code in {301, 302, 303, 307, 308}:
+                    location = resp.headers.get("Location")
+                    if not location:
+                        raise ValueError("重定向缺少 Location")
+                    current_url = urljoin(current_url, location)
+                    if urlparse(current_url).scheme != "https":
+                        raise ValueError("重定向地址必须使用 HTTPS")
+                    if redirect_count == MAX_REDIRECTS:
+                        raise ValueError("重定向次数超过限制")
+                    continue
+                resp.raise_for_status()
+                break
         except Exception as exc:
             net_errors.append(f"{url}: {exc}")
             print(f"网络失败，尝试下一个源: {exc}")
             continue
-        digest = sha256_of(text)
+        content = resp.content
+        if len(content) > MAX_SCRIPT_BYTES:
+            invalid.append(f"{url}: 内容超过 {MAX_SCRIPT_BYTES} 字节限制")
+            print("远程内容过大，尝试下一个源")
+            continue
+        try:
+            text = content.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            invalid.append(f"{url}: 内容不是合法 UTF-8: {exc}")
+            print("远程内容编码无效，尝试下一个源")
+            continue
+        digest = sha256_bytes(content)
         if SCRIPT_MARKER not in text:
             invalid.append(f"{url}: 内容缺少 '{SCRIPT_MARKER}'，sha256 {digest[:12]}")
-            print(f"内容不像 YaNet 覆盖脚本，尝试下一个源: {url}")
+            print("内容不像 YaNet 覆盖脚本，尝试下一个源")
             continue
         if pinned and digest not in pinned:
             sha_mismatch = True
             invalid.append(f"{url}: sha256 {digest} 与期望值不符")
-            print(f"sha256 校验不通过，尝试下一个源: {url}")
+            print("sha256 校验不通过，尝试下一个源")
             continue
         if write_cache:
             try:
                 atomic_write_text(cache_path, text)
             except OSError as exc:
                 print(f"缓存写入失败（不影响本次合并）: {exc}")
-        print(f"下载成功，脚本长度: {len(text)}，sha256: {digest}")
+        print(f"下载成功，脚本长度: {len(content)}，sha256: {digest}")
         return RemoteScript(text, digest, url, False)
     if cache_path.exists():
         print("所有远程源失败，回退本地缓存")
         return load_cached_script(cache_path, pinned)
     detail: list[str] = []
     if net_errors:
-        detail.append("网络失败:\n  " + "\n  ".join(net_errors))
+        detail.append("网络失败:\n  " + "\n".join(net_errors))
     if invalid:
-        detail.append("内容校验失败:\n  " + "\n  ".join(invalid))
+        detail.append("内容校验失败:\n  " + "\n".join(invalid))
     if not detail:
         detail.append("未配置任何下载源")
     message = "下载远程脚本失败:\n" + "\n".join(detail)
@@ -998,6 +1036,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         metavar="HEX",
         help="上游脚本 sha256 期望值，可重复使用；全部不匹配时报错",
     )
+    parser.add_argument(
+        "--require-sha256",
+        action="store_true",
+        help="要求必须配置至少一个上游 sha256，用于 CI 和发布构建",
+    )
     return parser.parse_args(argv)
 
 
@@ -1044,14 +1087,30 @@ def main(argv: list[str] | None = None) -> int:
         rules_path = args.rules.resolve()
         if len({output_path, cache_path, rules_path}) != 3:
             raise MergeError("--rules、--cache、--output 必须指向不同的路径")
+        if args.print_hash:
+            if args.offline:
+                if not args.cache.exists():
+                    raise MergeError(f"--offline 需要缓存文件: {args.cache}")
+                script = load_cached_script(args.cache, set())
+            else:
+                script = download_remote(
+                    REMOTE_URLS,
+                    args.cache,
+                    write_cache=False,
+                )
+            print(f"上游脚本: {script.source}，sha256 {script.sha256}，长度 {len(script.text)}")
+            origin = "本地缓存" if script.from_cache else script.source
+            print(f"可用于锁定的 sha256: {script.sha256}（来源: {origin}）")
+            print("这次没有生成也没有改动任何文件；把上面的值填进 expected_sha256 即可更新锁定")
+            return 0
         config = load_rule_config(args.rules)
         rules = config.rules
         print(f"已加载 {len(rules)} 条自定义规则: {args.rules}")
         options = build_merge_options(args, config)
         cli_hashes = normalize_sha256(args.expect_sha256, "--expect-sha256")
         pinned = cli_hashes | set(config.expected_sha256)
-        if args.print_hash:
-            pinned = set()
+        if args.require_sha256 and not pinned:
+            raise MergeError("--require-sha256 需要至少配置一个 expected_sha256")
         if args.offline:
             if not args.cache.exists():
                 raise MergeError(f"--offline 需要缓存文件: {args.cache}")
@@ -1062,13 +1121,9 @@ def main(argv: list[str] | None = None) -> int:
                 args.cache,
                 expected_sha256=pinned,
                 write_cache=False,
+                require_sha256=args.require_sha256,
             )
         print(f"上游脚本: {script.source}，sha256 {script.sha256}，长度 {len(script.text)}")
-        if args.print_hash:
-            origin = "本地缓存" if script.from_cache else script.source
-            print(f"可用于锁定的 sha256: {script.sha256}（来源: {origin}）")
-            print("这次没有生成也没有改动任何文件；把上面的值填进 expected_sha256 即可更新锁定")
-            return 0
         combined = merge_script(script.text, rules, options)
         if args.skip_policy_check:
             print("已跳过产物策略名校验")

@@ -277,6 +277,9 @@ def test_download_uses_cache_when_all_urls_fail(tmp_path: Path, monkeypatch):
 def test_download_rejects_non_script(monkeypatch, tmp_path: Path):
     class FakeResp:
         text = "not a clash script"
+        content = b"not a clash script"
+        status_code = 200
+        headers = {}
 
         def raise_for_status(self):
             return None
@@ -506,11 +509,15 @@ def test_main_reports_missing_rules_file(tmp_path: Path):
 
 
 class ScriptResp:
-    def __init__(self, text: str):
+    def __init__(self, text: str, content: bytes | None = None, status_code: int = 200, headers: dict | None = None):
         self.text = text
+        self.content = content if content is not None else text.encode("utf-8")
+        self.status_code = status_code
+        self.headers = headers or {}
 
     def raise_for_status(self) -> None:
-        return None
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
 
 
 SCRIPT_BODY = "function main(config) {\n  return config\n}\n"
@@ -536,6 +543,43 @@ def test_download_can_skip_cache_write(monkeypatch, tmp_path: Path):
     script = mo.download_remote(["https://example.invalid/a.js"], cache, write_cache=False)
     assert script.text == SCRIPT_BODY
     assert not cache.exists()
+
+
+def test_download_hashes_raw_bytes(monkeypatch, tmp_path: Path):
+    content = (SCRIPT_BODY + "\n// 中文\n").encode("utf-8")
+    monkeypatch.setattr(
+        mo.requests,
+        "get",
+        lambda *_a, **_k: ScriptResp(content.decode("utf-8"), content=content),
+    )
+    script = mo.download_remote(["https://example.invalid/a.js"], tmp_path / "cache.js")
+    assert script.sha256 == mo.sha256_bytes(content)
+
+
+def test_download_rejects_oversized_content(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(mo, "MAX_SCRIPT_BYTES", 8)
+    monkeypatch.setattr(mo.requests, "get", lambda *_a, **_k: ScriptResp(SCRIPT_BODY))
+    with pytest.raises(mo.MergeError, match="内容超过"):
+        mo.download_remote(["https://example.invalid/a.js"], tmp_path / "cache.js")
+
+
+def test_download_rejects_invalid_utf8(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(
+        mo.requests,
+        "get",
+        lambda *_a, **_k: ScriptResp("", content=b"\xff\xfe"),
+    )
+    with pytest.raises(mo.MergeError, match="不是合法 UTF-8"):
+        mo.download_remote(["https://example.invalid/a.js"], tmp_path / "cache.js")
+
+
+def test_download_requires_pin_when_requested(tmp_path: Path):
+    with pytest.raises(mo.MergeError, match="require-sha256"):
+        mo.download_remote(
+            ["https://example.invalid/a.js"],
+            tmp_path / "cache.js",
+            require_sha256=True,
+        )
 
 
 def test_atomic_write_text_replaces_file_and_cleans_temp(tmp_path: Path):
@@ -844,6 +888,23 @@ def test_online_print_hash_does_not_write_cache(monkeypatch, tmp_path: Path, cap
     assert not cache.exists()
     assert not output.exists()
     assert mo.sha256_of(SCRIPT_BODY) in capsys.readouterr().out
+
+
+def test_print_hash_ignores_invalid_rules(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(mo.requests, "get", lambda *_a, **_k: ScriptResp(SCRIPT_BODY))
+    rules = write_yaml(tmp_path, "rules: [unclosed\n")
+    code = mo.main(
+        [
+            "--print-hash",
+            "--rules",
+            str(rules),
+            "--cache",
+            str(tmp_path / "cache.js"),
+            "--output",
+            str(tmp_path / "out.js"),
+        ]
+    )
+    assert code == 0
 
 
 def test_failed_merge_keeps_existing_cache(monkeypatch, tmp_path: Path):

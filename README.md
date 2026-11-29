@@ -188,7 +188,8 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 | `merge_override.py` | 构建脚本，拉取远程脚本并注入自定义规则 |
 | `inspect_groups.py` | 只读体检脚本，列出策略组并检查常见问题 |
 | `my_merged_override.js` | 合并后的覆盖脚本（产物），可在 Clash 中直接使用 |
-| `requirements.txt` | Python 依赖 |
+| `requirements.txt` | 锁定版本的 Python 运行时依赖 |
+| `requirements-dev.txt` | 锁定版本的测试依赖 |
 | `tests/` | 合并逻辑单测 + 产物冒烟测试（需要 node，缺失时自动跳过） |
 | `THIRD_PARTY_NOTICE.md` | 上游 YaNet 脚本的 BSD 3-Clause 许可与署名 |
 
@@ -207,7 +208,7 @@ rules:
 ## 测试
 
 ```bash
-pip install -r requirements.txt pytest
+pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
