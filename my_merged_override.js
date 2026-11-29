@@ -573,7 +573,7 @@ function main(config) {
   Object.keys(ruleProviders).forEach((key) => delete ruleProviders[key])
   Object.assign(ruleProviders, JSON.parse(JSON.stringify(runtimeState.ruleProviders)))
   // === 以下为用户自定义优先规则 ===
-  rules.unshift(
+  const customRules = [
     "DOMAIN-SUFFIX,libredmm.com,DIRECT",
     "DOMAIN-SUFFIX,api.tmdb.org,DIRECT",
     "DOMAIN,api.thejavdb.net,DIRECT",
@@ -621,7 +621,10 @@ function main(config) {
     "DOMAIN-SUFFIX,amazon.co.jp,JP日本",
     "DOMAIN-SUFFIX,seesaa.jp,JP日本",
     "DOMAIN-KEYWORD,mgstage,JP日本"
-  )
+  ]
+  for (let i = customRules.length - 1; i >= 0; i--) {
+    rules.unshift(customRules[i])
+  }
   // === 自定义规则结束 ===
   if (!Array.isArray(config.proxies)) {
     config.proxies = []
@@ -883,7 +886,7 @@ function main(config) {
       return usableProxyNames
     }
     const groupKeys = Object.keys(regionGroups)
-    const ownerOf = {}
+    const ownerOf = Object.create(null)
     for (let k = 0; k < groupKeys.length; k++) {
       const list = regionGroups[groupKeys[k]].proxies
       for (let i = 0; i < list.length; i++) {

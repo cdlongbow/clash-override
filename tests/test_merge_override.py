@@ -203,8 +203,28 @@ def test_load_rules_rejects_invalid(tmp_path: Path):
 
 def test_build_custom_rules_js_preserves_order():
     js = mo.build_custom_rules_js(["DOMAIN-SUFFIX,a.com,DIRECT", "DOMAIN-SUFFIX,b.com,US美国"])
-    assert "rules.unshift(" in js
+    assert "const customRules = [" in js
+    assert "for (let i = customRules.length - 1; i >= 0; i--)" in js
     assert js.index("a.com") < js.index("b.com")
+
+
+def test_build_custom_rules_js_handles_large_rule_list(tmp_path: Path):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not available")
+    rules = [f"DOMAIN-SUFFIX,r{i}.example,DIRECT" for i in range(20000)]
+    js = (
+        "const runtimeState = { rules: [], ruleProviders: {} }\n"
+        "const ruleProviders = {}\n"
+        "const rules = []\n"
+        + mo.build_custom_rules_js(rules)
+        + "\nconsole.log(JSON.stringify({ count: rules.length, first: rules[0], last: rules[rules.length - 1] }))\n"
+    )
+    script = tmp_path / "large-rules.js"
+    script.write_text(js, encoding="utf-8")
+    raw = subprocess.run([node, str(script)], capture_output=True, text=True, check=True).stdout
+    result = json.loads(raw.strip().splitlines()[-1])
+    assert result == {"count": 20000, "first": rules[0], "last": rules[-1]}
 
 
 def test_replace_once_requires_single_hit():
@@ -218,7 +238,7 @@ def test_replace_once_requires_single_hit():
 def test_merge_script_injects_groups_and_rules():
     rules = ["DOMAIN-SUFFIX,example.com,DIRECT"]
     out = mo.merge_script(FIXTURE, rules)
-    assert 'rules.unshift(\n    "DOMAIN-SUFFIX,example.com,DIRECT"\n  )' in out
+    assert 'const customRules = [\n    "DOMAIN-SUFFIX,example.com,DIRECT"\n  ]' in out
     assert "const usableProxyNames = allProxyNames.filter" in out
     assert "name: '自动选择'" in out
     assert '"name": "日本手动"' in out

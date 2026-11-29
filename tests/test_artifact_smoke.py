@@ -99,7 +99,30 @@ try {
   duplicateError = String(error)
 }
 
-const badSrc = src.replace('rules.unshift(', 'rules.unshift("DOMAIN-SUFFIX,invalid.example,不存在的组",')
+const specialConfig = makeConfig(['__proto__', 'constructor'])
+loadMain({})(specialConfig)
+const specialGroup = (specialConfig['proxy-groups'] || []).find((group) => group.name === '其他节点') || {}
+const specialOk = ['__proto__', 'constructor'].every((name) => (specialGroup.proxies || []).includes(name))
+
+const filteredConfig = makeConfig(['直连|双线', 'DIRECT entrance'])
+filteredConfig.proxies[0].type = 'vless'
+filteredConfig.proxies[1].type = 'direct'
+let filteredOk = true
+try {
+  loadMain({})(filteredConfig)
+} catch (error) {
+  filteredOk = false
+}
+
+const emptyConfig = makeConfig([])
+let emptyError = ''
+try {
+  loadMain({})(emptyConfig)
+} catch (error) {
+  emptyError = String(error)
+}
+
+const badSrc = src.replace('const customRules = [', 'const customRules = ["DOMAIN-SUFFIX,invalid.example,不存在的组",')
 const badMain = new Function('$arguments', 'return (function(){' + badSrc + '\\nreturn main})()')({})
 let missingTargetError = ''
 try {
@@ -108,7 +131,7 @@ try {
   missingTargetError = String(error)
 }
 
-console.log(JSON.stringify({ disableUnchanged, idempotent, providerOk, providerError, providerAutoUse, providerOtherUse, ratioExcluded, duplicateError, missingTargetError }))
+console.log(JSON.stringify({ disableUnchanged, idempotent, providerOk, providerError, providerAutoUse, providerOtherUse, ratioExcluded, duplicateError, specialOk, filteredOk, emptyError, missingTargetError }))
 """
 
 
@@ -152,6 +175,9 @@ def test_artifact_runtime_contracts(runtime_summary: dict):
     assert runtime_summary["providerOtherUse"] == ["test"]
     assert runtime_summary["ratioExcluded"] is True
     assert "策略组或代理名重复" in runtime_summary["duplicateError"]
+    assert runtime_summary["specialOk"] is True
+    assert runtime_summary["filteredOk"] is True
+    assert "未找到任何代理" in runtime_summary["emptyError"]
     assert "规则目标不存在: 不存在的组" in runtime_summary["missingTargetError"]
 
 

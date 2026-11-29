@@ -469,7 +469,7 @@ AUTO_SELECT_LIMIT_JS = """  const autoSelectMax = @@AUTO_MAX@@
       return usableProxyNames
     }
     const groupKeys = Object.keys(regionGroups)
-    const ownerOf = {}
+    const ownerOf = Object.create(null)
     for (let k = 0; k < groupKeys.length; k++) {
       const list = regionGroups[groupKeys[k]].proxies
       for (let i = 0; i < list.length; i++) {
@@ -861,7 +861,10 @@ def build_custom_rules_js(rules: list[str]) -> str:
     return (
         reset
         + "  // === 以下为用户自定义优先规则 ===\n"
-        f"  rules.unshift(\n{items}\n  )\n"
+        f"  const customRules = [\n{items}\n  ]\n"
+        "  for (let i = customRules.length - 1; i >= 0; i--) {\n"
+        "    rules.unshift(customRules[i])\n"
+        "  }\n"
         "  // === 自定义规则结束 ===\n"
     )
 
