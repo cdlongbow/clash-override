@@ -61,9 +61,10 @@ python merge_override.py --offline
 python merge_override.py --allow-policy My-Node-01 --allow-policy My-Node-02
 python merge_override.py --skip-policy-check
 python merge_override.py --auto-select-max 40
-python merge_override.py --expect-sha256 96dd4374113a4df2d4e90ad1de5b17964581de1d6c41177faee8b13da6fc8215
+python merge_override.py --expect-sha256 dbeca8a520d306cf65e57cd4b59faa6dd7a120ec1012eb927bd1a46caec4e8d0
 python merge_override.py --other-group-type select
 python merge_override.py --print-hash
+python merge_override.py --check
 python inspect_groups.py
 ```
 
@@ -74,6 +75,7 @@ python inspect_groups.py
 - `--expect-sha256`：追加期望的上游 sha256，可重复，与 YAML 里的列表合并
 - `--other-group-type`：覆盖 YAML 的 `other_group_type`（`url-test` / `select`）
 - `--print-hash`：只打印上游脚本的 sha256，不生成也不改动任何文件（配合锁定使用）
+- `--check`：只比较生成结果与 `--output`，不写文件；产物过期时返回退出码 1，CI 已启用
 
 构建期校验清单：
 

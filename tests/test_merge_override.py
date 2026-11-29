@@ -444,6 +444,74 @@ def test_main_offline_writes_validated_output(tmp_path: Path):
     assert "name: '自动选择'" in text
 
 
+def test_main_check_detects_drift_without_writing(tmp_path: Path):
+    cache = tmp_path / "cache.js"
+    cache.write_text(FIXTURE, encoding="utf-8")
+    rules = write_yaml(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,默认节点\n")
+    output = tmp_path / "out.js"
+    output.write_text("stale", encoding="utf-8")
+    code = mo.main(
+        [
+            "--offline",
+            "--check",
+            "--rules",
+            str(rules),
+            "--cache",
+            str(cache),
+            "--output",
+            str(output),
+        ]
+    )
+    assert code == 1
+    assert output.read_text(encoding="utf-8") == "stale"
+
+
+def test_main_check_passes_when_artifact_is_current(tmp_path: Path):
+    cache = tmp_path / "cache.js"
+    cache.write_text(FIXTURE, encoding="utf-8")
+    rule_text = "rules:\n  - DOMAIN-SUFFIX,a.com,默认节点\n"
+    rules = write_yaml(tmp_path, rule_text)
+    output = tmp_path / "out.js"
+    output.write_text(
+        mo.merge_script(FIXTURE, ["DOMAIN-SUFFIX,a.com,默认节点"]),
+        encoding="utf-8",
+    )
+    code = mo.main(
+        [
+            "--offline",
+            "--check",
+            "--rules",
+            str(rules),
+            "--cache",
+            str(cache),
+            "--output",
+            str(output),
+        ]
+    )
+    assert code == 0
+
+
+def test_main_check_requires_existing_output(tmp_path: Path):
+    cache = tmp_path / "cache.js"
+    cache.write_text(FIXTURE, encoding="utf-8")
+    rules = write_yaml(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,默认节点\n")
+    output = tmp_path / "missing.js"
+    code = mo.main(
+        [
+            "--offline",
+            "--check",
+            "--rules",
+            str(rules),
+            "--cache",
+            str(cache),
+            "--output",
+            str(output),
+        ]
+    )
+    assert code == 1
+    assert not output.exists()
+
+
 def test_main_fails_on_unknown_policy(tmp_path: Path):
     output = tmp_path / "out.js"
     code = run_offline_main(tmp_path, "rules:\n  - DOMAIN-SUFFIX,a.com,不存在的组\n", output)

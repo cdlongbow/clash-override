@@ -48,6 +48,9 @@ jobs:
       - name: 运行测试
         run: python -m pytest -q
 
+      - name: 检查产物是否最新
+        run: python merge_override.py --check --require-sha256
+
   publish:
     needs: test
     if: github.event_name != 'pull_request'

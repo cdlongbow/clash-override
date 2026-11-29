@@ -1119,6 +1119,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="只取上游脚本并打印 sha256，不合并、不写任何文件，用于更新 expected_sha256",
     )
     parser.add_argument(
+        "--check",
+        action="store_true",
+        help="只比较生成结果与 --output，不写文件；产物过期时返回退出码 1",
+    )
+    parser.add_argument(
         "--allow-policy",
         action="append",
         default=[],
@@ -1246,6 +1251,18 @@ def main(argv: list[str] | None = None) -> int:
             validate_rule_targets(combined, rules, extra | set(config.allowed_policies))
             assert_unique_policy_names(combined)
             print("规则目标与策略名唯一性校验通过")
+        if args.check:
+            if not args.output.exists():
+                raise MergeError(f"找不到用于比较的产物文件: {args.output}")
+            existing = read_script(args.output, "产物文件")
+            if existing != combined:
+                print(
+                    f"产物已过期: {args.output}\n请运行 python merge_override.py 重新生成并提交",
+                    file=sys.stderr,
+                )
+                return 1
+            print(f"产物是最新: {args.output}，sha256 {sha256_of(combined)}")
+            return 0
         write_output(args.output, combined)
         if not script.from_cache:
             try:
