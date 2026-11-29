@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_RULES = ROOT / "custom_rules.yaml"
 DEFAULT_OUTPUT = ROOT / "my_merged_override.js"
 CACHE_PATH = ROOT / ".yanet_cache.js"
+RESOURCE_PINS_PATH = ROOT / "resource_pins.json"
 
 REMOTE_URLS = [
     "https://fastly.jsdelivr.net/gh/dahaha-365/YaNet@main/Mihomo/global_script.js",
@@ -399,33 +400,6 @@ REGION_GROUP_NEW = """  regionDefinitions.forEach((r) => {
       })
     }
   })"""
-
-RESOURCE_URL_REPLACEMENTS = (
-    (
-        "https://raw.githubusercontent.com/Koolson/Qure/master/",
-        "https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/",
-    ),
-    (
-        "https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/refs/heads/main/",
-        "https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/f0f3bc2a44616885682ee5f0e5921540b964e2d8/",
-    ),
-    (
-        "https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/",
-        "https://github.com/DustinWin/ruleset_geodata/raw/643fe502f4f25a27ac5f7349b88e886d525819e9/",
-    ),
-    (
-        "https://github.com/217heidai/adblockfilters/raw/refs/heads/main/",
-        "https://github.com/217heidai/adblockfilters/raw/2936f021d2dcaefa8b17f149f58c2ffad87ef632/",
-    ),
-    (
-        "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-bank-jp.mrs",
-        "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/392a6fcbabfda5d4d4e3948e723aa29f312ba926/geo/geosite/category-bank-jp.mrs",
-    ),
-    (
-        "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip",
-        "https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist.zip",
-    ),
-)
 
 REGION_REGEX_REPLACEMENTS = (
     (r"/港|🇭🇰|hk|hongkong|hong kong/i", r"/(?:^|[^a-z0-9])(?:hk|hongkong|hong kong)(?:[^a-z0-9]|$)|港|🇭🇰/i"),
@@ -937,6 +911,36 @@ def fix_region_regexes(script: str) -> str:
     for old, new in REGION_REGEX_REPLACEMENTS:
         script = replace_once(script, old, new, "地区正则")
     return script
+
+
+def load_resource_url_replacements(path: Path = RESOURCE_PINS_PATH) -> tuple[tuple[str, str], ...]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise MergeError(f"资源锁定文件读取失败: {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise MergeError(f"资源锁定文件不是合法 JSON: {path}: {exc}") from exc
+    resources = data.get("resources") if isinstance(data, dict) else None
+    if not isinstance(resources, dict) or not resources:
+        raise MergeError(f"资源锁定文件缺少 resources 映射: {path}")
+    replacements: list[tuple[str, str]] = []
+    for name, item in resources.items():
+        if not isinstance(item, dict):
+            raise MergeError(f"资源锁定项 {name} 必须是键值映射")
+        source = item.get("source")
+        target = item.get("target")
+        value = item.get("value")
+        if not all(isinstance(part, str) and part for part in (source, target, value)):
+            raise MergeError(f"资源锁定项 {name} 必须包含 source、target、value")
+        try:
+            rendered = target.format(value=value)
+        except (KeyError, ValueError) as exc:
+            raise MergeError(f"资源锁定项 {name} 的 target 格式无效: {exc}") from exc
+        replacements.append((source, rendered))
+    return tuple(replacements)
+
+
+RESOURCE_URL_REPLACEMENTS = load_resource_url_replacements()
 
 
 def pin_resource_urls(script: str) -> str:

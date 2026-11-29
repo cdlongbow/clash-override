@@ -1,0 +1,51 @@
+{
+  "resources": {
+    "koolson_qure": {
+      "kind": "commit",
+      "repo": "Koolson/Qure",
+      "ref": "master",
+      "value": "b16b260625f873266f6a6a9b88710132774997b8",
+      "source": "https://raw.githubusercontent.com/Koolson/Qure/master/",
+      "target": "https://raw.githubusercontent.com/Koolson/Qure/{value}/"
+    },
+    "oasisic_icons": {
+      "kind": "commit",
+      "repo": "Hawaiine/Oasisic-Icons",
+      "ref": "main",
+      "value": "f0f3bc2a44616885682ee5f0e5921540b964e2d8",
+      "source": "https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/refs/heads/main/",
+      "target": "https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/{value}/"
+    },
+    "dustinwin_rules": {
+      "kind": "commit",
+      "repo": "DustinWin/ruleset_geodata",
+      "ref": "mihomo-ruleset",
+      "value": "643fe502f4f25a27ac5f7349b88e886d525819e9",
+      "source": "https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/",
+      "target": "https://github.com/DustinWin/ruleset_geodata/raw/{value}/"
+    },
+    "adblockfilters": {
+      "kind": "commit",
+      "repo": "217heidai/adblockfilters",
+      "ref": "main",
+      "value": "2936f021d2dcaefa8b17f149f58c2ffad87ef632",
+      "source": "https://github.com/217heidai/adblockfilters/raw/refs/heads/main/",
+      "target": "https://github.com/217heidai/adblockfilters/raw/{value}/"
+    },
+    "metacubex_japan_bank": {
+      "kind": "commit",
+      "repo": "MetaCubeX/meta-rules-dat",
+      "ref": "meta",
+      "value": "392a6fcbabfda5d4d4e3948e723aa29f312ba926",
+      "source": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-bank-jp.mrs",
+      "target": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/{value}/geo/geosite/category-bank-jp.mrs"
+    },
+    "zashboard": {
+      "kind": "release",
+      "repo": "Zephyruso/zashboard",
+      "value": "v3.30.0",
+      "source": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip",
+      "target": "https://github.com/Zephyruso/zashboard/releases/download/{value}/dist.zip"
+    }
+  }
+}

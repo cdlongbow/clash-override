@@ -178,6 +178,7 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 - Qure、Oasisic 图标、DustinWin 下载规则、217heidai 广告规则和 MetaCubeX 日本银行规则固定到具体 commit。
 - MetaCubeX 地理数据仍使用上游 `latest` 发布地址；上游仅提供可变标签，当前通过基础脚本 SHA256 锁定覆盖生成逻辑，地理数据本身保持自动更新。
 - `ruleset.skk.moe` 的港澳台流媒体规则继续使用上游地址。
+- 资源版本集中保存在 `resource_pins.json`，`update_resources.py` 每周检查更新并通过 GitHub Actions 自动创建 PR。
 
 ## 生成策略组
 
@@ -201,6 +202,8 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 |------|------|
 | `custom_rules.yaml` | 自定义分流规则（日常只改这个） |
 | `merge_override.py` | 构建脚本，拉取远程脚本并注入自定义规则 |
+| `resource_pins.json` | 辅助资源版本锁定配置 |
+| `update_resources.py` | 检查辅助资源新版本并更新锁定配置 |
 | `inspect_groups.py` | 只读体检脚本，列出策略组并检查常见问题 |
 | `my_merged_override.js` | 合并后的覆盖脚本（产物），可在 Clash 中直接使用 |
 | `requirements.txt` | 锁定版本的 Python 运行时依赖 |

@@ -7,6 +7,8 @@ on:
   push:
     paths:
       - 'merge_override.py'
+      - 'update_resources.py'
+      - 'resource_pins.json'
       - 'custom_rules.yaml'
       - 'requirements.txt'
       - 'requirements-dev.txt'
