@@ -28,6 +28,14 @@ const allRegionDefinitions = [
 ]
 const regionDefinitions = allRegionDefinitions
 const serviceConfigs = []
+const resourceUrls = [
+  'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Test.png',
+  'https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/refs/heads/main/icons/Test.png',
+  'https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/applications.list',
+  'https://github.com/217heidai/adblockfilters/raw/refs/heads/main/rules/adblockmihomo.mrs',
+  'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-bank-jp.mrs',
+  'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip',
+]
 const _skipIps = ''
 const _chinaIpDns = ''
 const _chinaDohDns = ''
@@ -766,6 +774,22 @@ def test_merge_script_hardens_region_matching():
     assert r"(?:^|[^a-z0-9])(?:de|germany)(?:[^a-z0-9]|$)" in out
     assert r"(?:^|[^a-z0-9])(?:us|usa|american|united states)(?:[^a-z0-9]|$)" in out
     assert "/德国|🇩🇪|de|germany/i" not in out
+
+
+def test_merge_script_pins_resource_urls():
+    out = mo.merge_script(FIXTURE, [])
+    assert "Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/" in out
+    assert "Oasisic-Icons/f0f3bc2a44616885682ee5f0e5921540b964e2d8/" in out
+    assert "ruleset_geodata/raw/643fe502f4f25a27ac5f7349b88e886d525819e9/" in out
+    assert "adblockfilters/raw/2936f021d2dcaefa8b17f149f58c2ffad87ef632/" in out
+    assert "meta-rules-dat/392a6fcbabfda5d4d4e3948e723aa29f312ba926/geo/geosite/category-bank-jp.mrs" in out
+    assert "zashboard/releases/download/v3.30.0/dist.zip" in out
+    assert "Koolson/Qure/master/" not in out
+    assert "Oasisic-Icons/refs/heads/main/" not in out
+    assert "ruleset_geodata/raw/refs/heads/mihomo-ruleset/" not in out
+    assert "adblockfilters/raw/refs/heads/main/" not in out
+    assert "meta-rules-dat/meta/geo/geosite/category-bank-jp.mrs" not in out
+    assert "zashboard/releases/latest/download/dist.zip" not in out
 
 
 def test_manual_japan_group_tracks_japan_members():

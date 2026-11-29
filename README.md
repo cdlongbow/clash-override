@@ -164,6 +164,13 @@ https://raw.githubusercontent.com/cdlongbow/clash-override/v1.0/my_merged_overri
 - 缓存和产物采用原子替换；合并或写入失败时保留原有文件。
 - `--print-hash` 在线查询也不会写入缓存。
 
+## 辅助资源版本
+
+- Zashboard 固定到 `v3.30.0`。
+- Qure、Oasisic 图标、DustinWin 下载规则、217heidai 广告规则和 MetaCubeX 日本银行规则固定到具体 commit。
+- MetaCubeX 地理数据仍使用上游 `latest` 发布地址；上游仅提供可变标签，当前通过基础脚本 SHA256 锁定覆盖生成逻辑，地理数据本身保持自动更新。
+- `ruleset.skk.moe` 的港澳台流媒体规则继续使用上游地址。
+
 ## 生成策略组
 
 脚本会额外注入以下全局策略组，位于「默认节点」列表最前面：

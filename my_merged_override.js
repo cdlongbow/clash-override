@@ -204,67 +204,67 @@ const allRegionDefinitions = [
   {
     name: 'HK香港',
     regex: /(?:^|[^a-z0-9])(?:hk|hongkong|hong kong)(?:[^a-z0-9]|$)|港|🇭🇰/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Hong_Kong.png',
   },
   {
     name: 'US美国',
     regex: /(?:^|[^a-z0-9])(?:us|usa|american|united states)(?:[^a-z0-9]|$)|美|🇺🇸/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/United_States.png',
   },
   {
     name: 'JP日本',
     regex: /(?:^|[^a-z0-9])(?:jp|japan)(?:[^a-z0-9]|$)|日本|🇯🇵/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Japan.png',
   },
   {
     name: 'KR韩国',
     regex: /(?:^|[^a-z0-9])(?:kr|korea)(?:[^a-z0-9]|$)|韩|🇰🇷/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Korea.png',
   },
   {
     name: 'SG新加坡',
     regex: /(?:^|[^a-z0-9])(?:sg|singapore)(?:[^a-z0-9]|$)|新加坡|🇸🇬/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Singapore.png',
   },
   {
     name: 'CN中国大陆',
     regex: /(?:^|[^a-z0-9])(?:cn|china)(?:[^a-z0-9]|$)|中国|🇨🇳/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/China_Map.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/China_Map.png',
   },
   {
     name: 'TW台湾省',
     regex: /(?:^|[^a-z0-9])(?:tw|taiwan|tai wan)(?:[^a-z0-9]|$)|台湾|台灣|🇹🇼/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/China.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/China.png',
   },
   {
     name: 'GB英国',
     regex: /(?:^|[^a-z0-9])(?:uk|united kingdom|great britain)(?:[^a-z0-9]|$)|英|🇬🇧/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_Kingdom.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/United_Kingdom.png',
   },
   {
     name: 'DE德国',
     regex: /(?:^|[^a-z0-9])(?:de|germany)(?:[^a-z0-9]|$)|德国|🇩🇪/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Germany.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Germany.png',
   },
   {
     name: 'MY马来西亚',
     regex: /(?:^|[^a-z0-9])(?:my|malaysia)(?:[^a-z0-9]|$)|马来|🇲🇾/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Malaysia.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Malaysia.png',
   },
   {
     name: 'TK土耳其',
     regex: /(?:^|[^a-z0-9])(?:tk|turkey)(?:[^a-z0-9]|$)|土耳其|🇹🇷/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Turkey.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Turkey.png',
   },
   {
     name: 'CA加拿大',
     regex: /(?:^|[^a-z0-9])(?:ca|canada)(?:[^a-z0-9]|$)|加拿大|🇨🇦/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Canada.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Canada.png',
   },
   {
     name: 'AU澳大利亚',
     regex: /(?:^|[^a-z0-9])(?:au|australia|sydney)(?:[^a-z0-9]|$)|澳大利亚|🇦🇺/i,
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Australia.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Australia.png',
   },
 ]
 
@@ -345,7 +345,7 @@ const ruleProviders = {
     ...ruleProviderCommon,
     behavior: 'classical',
     format: 'text',
-    url: 'https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/applications.list',
+    url: 'https://github.com/DustinWin/ruleset_geodata/raw/643fe502f4f25a27ac5f7349b88e886d525819e9/applications.list',
     path: './ruleset/DustinWin/applications.list',
   },
 }
@@ -359,7 +359,7 @@ const serviceConfigs = [
   {
     key: 'openai',
     name: '国外AI',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ChatGPT.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/ChatGPT.png',
     url: 'https://chat.openai.com/cdn-cgi/trace',
     rules: [
       'GEOSITE,jetbrains-ai,国外AI',
@@ -372,14 +372,14 @@ const serviceConfigs = [
   {
     key: 'youtube',
     name: 'YouTube',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/YouTube.png',
     url: 'https://www.youtube.com/s/desktop/494dd881/img/favicon.ico',
     rules: ['GEOSITE,youtube,YouTube'],
   },
   {
     key: 'mediaHMT',
     name: '港澳台媒体',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TVB.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/TVB.png',
     url: 'https://viu.tv/',
     rules: ['RULE-SET,hk-media,港澳台媒体', 'RULE-SET,tw-media,港澳台媒体'],
     providers: [
@@ -402,42 +402,42 @@ const serviceConfigs = [
   {
     key: 'biliintl',
     name: '哔哩哔哩东南亚',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/bilibili_3.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/bilibili_3.png',
     url: 'https://www.bilibili.tv/',
     rules: ['GEOSITE,biliintl,哔哩哔哩东南亚'],
   },
   {
     key: 'bahamut',
     name: '巴哈姆特',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bahamut.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Bahamut.png',
     url: 'https://ani.gamer.com.tw/ajax/getdeviceid.php',
     rules: ['GEOSITE,bahamut,巴哈姆特'],
   },
   {
     key: 'disney',
     name: 'Disney+',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Disney+.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Disney+.png',
     url: 'https://disney.api.edge.bamgrid.com/devices',
     rules: ['GEOSITE,disney,Disney+'],
   },
   {
     key: 'netflix',
     name: 'NETFLIX',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Netflix.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Netflix.png',
     url: 'https://api.fast.com/netflix/speedtest/v2?https=true',
     rules: ['GEOSITE,netflix,NETFLIX'],
   },
   {
     key: 'tiktok',
     name: 'Tiktok',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/TikTok.png',
     url: 'https://www.tiktok.com/',
     rules: ['GEOSITE,tiktok,Tiktok'],
   },
   {
     key: 'spotify',
     name: 'Spotify',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Spotify.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Spotify.png',
     url: 'https://spclient.wg.spotify.com/signup/public/v1/account',
     rules: ['GEOSITE,spotify,Spotify'],
   },
@@ -451,60 +451,60 @@ const serviceConfigs = [
   {
     key: 'hbo',
     name: 'HBO',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/HBO.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/HBO.png',
     url: 'https://www.hbo.com/favicon.ico',
     rules: ['GEOSITE,hbo,HBO'],
   },
   {
     key: 'primevideo',
     name: 'Prime Video',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Prime_Video.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Prime_Video.png',
     url: 'https://m.media-amazon.com/images/G/01/digital/video/web/logo-min-remaster.png',
     rules: ['GEOSITE,primevideo,Prime Video'],
   },
   {
     key: 'hulu',
     name: 'Hulu',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hulu.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Hulu.png',
     url: 'https://auth.hulu.com/v4/web/password/authenticate',
     rules: ['GEOSITE,hulu,Hulu'],
   },
   {
     key: 'telegram',
     name: 'Telegram',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Telegram.png',
     url: 'https://www.telegram.org/img/website_icon.svg',
     rules: ['GEOIP,telegram,Telegram'],
   },
   {
     key: 'whatsapp',
     name: 'WhatsApp',
-    icon: 'https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/refs/heads/main/icons/Meta/Facebook/WhatsApp/WhatsApp.png',
+    icon: 'https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/f0f3bc2a44616885682ee5f0e5921540b964e2d8/icons/Meta/Facebook/WhatsApp/WhatsApp.png',
     url: 'https://web.whatsapp.com/data/manifest.json',
     rules: ['GEOSITE,whatsapp,WhatsApp'],
   },
   {
     key: 'line',
     name: 'Line',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Line.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Line.png',
     url: 'https://line.me/page-data/app-data.json',
     rules: ['GEOSITE,line,Line'],
   },
   {
     key: 'games',
     name: '游戏专用',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Game.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Game.png',
     rules: ['GEOSITE,category-games@cn,国内网站', 'GEOSITE,category-games,游戏专用'],
   },
   {
     key: 'ads',
     name: '广告过滤',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Advertising.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Advertising.png',
     rules: ['GEOSITE,category-ads-all,广告过滤', 'RULE-SET,adblockmihomo,广告过滤'],
     providers: [
       {
         key: 'adblockmihomo',
-        url: 'https://github.com/217heidai/adblockfilters/raw/refs/heads/main/rules/adblockmihomo.mrs',
+        url: 'https://github.com/217heidai/adblockfilters/raw/2936f021d2dcaefa8b17f149f58c2ffad87ef632/rules/adblockmihomo.mrs',
         path: './ruleset/adblockfilters/adblockmihomo.mrs',
         format: 'mrs',
         behavior: 'domain',
@@ -515,41 +515,41 @@ const serviceConfigs = [
   {
     key: 'apple',
     name: '苹果服务',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple_2.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Apple_2.png',
     url: 'https://www.apple.com/library/test/success.html',
     rules: ['GEOSITE,apple-cn,苹果服务'],
   },
   {
     key: 'google',
     name: '谷歌服务',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google_Search.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Google_Search.png',
     url: 'https://www.google.com/generate_204',
     rules: ['GEOSITE,google,谷歌服务'],
   },
   {
     key: 'github',
     name: 'Github',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/GitHub.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/GitHub.png',
     url: 'https://github.com/robots.txt',
     rules: ['GEOSITE,github,Github'],
   },
   {
     key: 'microsoft',
     name: '微软服务',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Microsoft.png',
     url: 'https://www.msftconnecttest.com/connecttest.txt',
     rules: ['GEOSITE,microsoft@cn,国内网站', 'GEOSITE,microsoft,微软服务'],
   },
   {
     key: 'japan',
     name: '日本网站',
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/JP.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/JP.png',
     url: 'https://r.r10s.jp/com/img/home/logo/touch.png',
     rules: ['RULE-SET,category-bank-jp,日本网站', 'GEOIP,jp,日本网站,no-resolve'],
     providers: [
       {
         key: 'category-bank-jp',
-        url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-bank-jp.mrs',
+        url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/392a6fcbabfda5d4d4e3948e723aa29f312ba926/geo/geosite/category-bank-jp.mrs',
         path: './ruleset/MetaCubeX/category-bank-jp.mrs',
         format: 'mrs',
         behavior: 'domain',
@@ -651,7 +651,7 @@ function main(config) {
   config['redir-port'] = config['redir-port'] ?? 7893
   config['tproxy-port'] = config['tproxy-port'] ?? 7894
   config['external-ui'] = 'ui'
-  config['external-ui-url'] = `${githubProxy}https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip`
+  config['external-ui-url'] = `${githubProxy}https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist.zip`
   if (config.dns?.['proxy-server-nameserver']) {
     dnsConfig['proxy-server-nameserver'] = config.dns?.['proxy-server-nameserver']
   }
@@ -868,7 +868,7 @@ function main(config) {
       type: 'url-test',
       tolerance: 50,
       proxies: otherNodeNames,
-      icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/World_Map.png',
+      icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/World_Map.png',
     })
   }
 
@@ -928,7 +928,7 @@ function main(config) {
     type: 'url-test',
     tolerance: 50,
     proxies: autoSelectProxies.length > 0 ? autoSelectProxies : ['直连'],
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Available.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Available.png',
   })
 
   const fallbackGroups = []
@@ -957,7 +957,7 @@ function main(config) {
       name: '故障转移',
       type: 'select',
       proxies: fallbackGroupNames,
-      icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Global.png',
+      icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Global.png',
     })
   }
 
@@ -980,7 +980,7 @@ function main(config) {
     name: '默认节点',
     type: 'select',
     proxies: ['自动选择', ...(fallbackGroupNames.length > 0 ? ['故障转移'] : []), ...manualRegionGroupNames, ...regionGroupNames, '其他节点', '直连'].filter((n) => n !== '其他节点' || otherNodeNames.length > 0),
-    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Proxy.png',
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Proxy.png',
   })
 
   serviceConfigs.forEach((svc) => {
@@ -1038,14 +1038,14 @@ function main(config) {
       name: '下载软件',
       type: 'select',
       proxies: ['直连', '拒绝', '默认节点', '国内网站', ...regionGroupNames],
-      icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Download.png',
+      icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Download.png',
     },
     {
       ...groupBaseOption,
       name: '其他外网',
       type: 'select',
       proxies: ['自动选择', ...(fallbackGroupNames.length > 0 ? ['故障转移'] : []), '默认节点', '国内网站', ...regionGroupNames],
-      icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Streaming!CN.png',
+      icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/Streaming!CN.png',
       rules: ['GEOSITE,geolocation-!cn,其他外网'],
     },
     {
@@ -1054,7 +1054,7 @@ function main(config) {
       type: 'select',
       proxies: ['直连', '默认节点', ...regionGroupNames],
       url: 'https://wifi.vivo.com.cn/generate_204',
-      icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/StreamingCN.png',
+      icon: 'https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/IconSet/Color/StreamingCN.png',
     }
   )
 

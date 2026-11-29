@@ -293,7 +293,7 @@ def _with_guard(prefix: str, suffix: str) -> str:
     return f"{prefix}{FAILOVER_GUARD}, {suffix}"
 
 ALL_PROXY_NAMES_OLD = "  const generatedRegionGroups = []"
-ALL_PROXY_NAMES_NEW = """  const allProxyNames = []
+ALL_PROXY_NAMES_NEW = r"""  const allProxyNames = []
   Object.keys(regionGroups).forEach((key) => {
     const list = regionGroups[key].proxies
     for (let i = 0; i < list.length; i++) {
@@ -371,6 +371,33 @@ REGION_GROUP_NEW = """  regionDefinitions.forEach((r) => {
       })
     }
   })"""
+
+RESOURCE_URL_REPLACEMENTS = (
+    (
+        "https://raw.githubusercontent.com/Koolson/Qure/master/",
+        "https://raw.githubusercontent.com/Koolson/Qure/b16b260625f873266f6a6a9b88710132774997b8/",
+    ),
+    (
+        "https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/refs/heads/main/",
+        "https://raw.githubusercontent.com/Hawaiine/Oasisic-Icons/f0f3bc2a44616885682ee5f0e5921540b964e2d8/",
+    ),
+    (
+        "https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/",
+        "https://github.com/DustinWin/ruleset_geodata/raw/643fe502f4f25a27ac5f7349b88e886d525819e9/",
+    ),
+    (
+        "https://github.com/217heidai/adblockfilters/raw/refs/heads/main/",
+        "https://github.com/217heidai/adblockfilters/raw/2936f021d2dcaefa8b17f149f58c2ffad87ef632/",
+    ),
+    (
+        "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-bank-jp.mrs",
+        "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/392a6fcbabfda5d4d4e3948e723aa29f312ba926/geo/geosite/category-bank-jp.mrs",
+    ),
+    (
+        "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip",
+        "https://github.com/Zephyruso/zashboard/releases/download/v3.30.0/dist.zip",
+    ),
+)
 
 REGION_REGEX_REPLACEMENTS = (
     (r"/港|🇭🇰|hk|hongkong|hong kong/i", r"/(?:^|[^a-z0-9])(?:hk|hongkong|hong kong)(?:[^a-z0-9]|$)|港|🇭🇰/i"),
@@ -771,6 +798,12 @@ def replace_once(haystack: str, old: str, new: str, label: str) -> str:
     return haystack.replace(old, new, 1)
 
 
+def replace_required(haystack: str, old: str, new: str, label: str) -> str:
+    if old not in haystack:
+        raise MergeError(f"替换失败 [{label}]: 未找到预期内容。远程脚本格式可能已变")
+    return haystack.replace(old, new)
+
+
 def replace_exact(
     haystack: str, old: str, new: str, expected: int, label: str
 ) -> str:
@@ -802,6 +835,12 @@ def fix_runtime_defaults(script: str) -> str:
 def fix_region_regexes(script: str) -> str:
     for old, new in REGION_REGEX_REPLACEMENTS:
         script = replace_once(script, old, new, "地区正则")
+    return script
+
+
+def pin_resource_urls(script: str) -> str:
+    for old, new in RESOURCE_URL_REPLACEMENTS:
+        script = replace_required(script, old, new, "辅助资源版本锁定")
     return script
 
 
@@ -981,7 +1020,8 @@ def merge_script(
         "其他节点 判空守卫",
     )
     combined = harden_security_config(combined)
-    return make_runtime_idempotent(combined)
+    combined = make_runtime_idempotent(combined)
+    return pin_resource_urls(combined)
 
 
 def path_arg(raw: str) -> Path:
