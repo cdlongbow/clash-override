@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import time
 from pathlib import Path
 
 import requests
@@ -10,6 +12,8 @@ import requests
 ROOT = Path(__file__).resolve().parent
 DEFAULT_PINS = ROOT / "resource_pins.json"
 REQUEST_TIMEOUT = 15
+REQUEST_RETRIES = 3
+REQUEST_RETRY_BACKOFF = 2
 REQUEST_HEADERS = {"User-Agent": "clash-override-resource-updater/1.0"}
 
 
@@ -24,12 +28,30 @@ def fetch_resource_value(item: dict, timeout: int = REQUEST_TIMEOUT) -> str:
         field = "tag_name"
     else:
         raise ValueError(f"不支持的资源类型: {kind}")
-    response = requests.get(url, timeout=timeout, headers=REQUEST_HEADERS)
-    response.raise_for_status()
-    value = response.json().get(field)
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"资源 {repo} 未返回有效的 {field}")
-    return value.strip()
+    headers = dict(REQUEST_HEADERS)
+    token = os.getenv("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    for attempt in range(REQUEST_RETRIES):
+        response = None
+        try:
+            response = requests.get(url, timeout=timeout, headers=headers)
+            response.raise_for_status()
+            value = response.json().get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"资源 {repo} 未返回有效的 {field}")
+            return value.strip()
+        except requests.RequestException:
+            retryable = (
+                response is None
+                or response.status_code == 403
+                or response.status_code == 429
+                or response.status_code >= 500
+            )
+            if not retryable or attempt + 1 == REQUEST_RETRIES:
+                raise
+            time.sleep(REQUEST_RETRY_BACKOFF * (attempt + 1))
+    raise RuntimeError("资源请求重试逻辑异常")
 
 
 def update_pins(path: Path = DEFAULT_PINS) -> list[str]:

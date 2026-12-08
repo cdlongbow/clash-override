@@ -582,7 +582,7 @@ function main(config) {
     "DOMAIN-SUFFIX,c97k.com,DIRECT",
     "DOMAIN-SUFFIX,javdb573.com,DIRECT",
     "DOMAIN-SUFFIX,javdb.com,US美国",
-    "IP-CIDR,15.204.105.50/32,自动选择,no-resolve",
+    "IP-CIDR,15.204.105.50/32,默认节点,no-resolve",
     "DOMAIN-SUFFIX,github.com,默认节点",
     "DOMAIN-SUFFIX,githubusercontent.com,默认节点",
     "DOMAIN-SUFFIX,dmm.co.jp,JP日本",
@@ -607,7 +607,7 @@ function main(config) {
     "DOMAIN-SUFFIX,knights-visual.com,JP日本",
     "DOMAIN-SUFFIX,video.fc2.com,JP日本",
     "DOMAIN-SUFFIX,adult.contents.fc2.com,JP日本",
-    "DOMAIN-SUFFIX,javlibrary.com,US美国",
+    "DOMAIN-SUFFIX,javlibrary.com,默认节点",
     "DOMAIN-SUFFIX,javbus.com,默认节点",
     "DOMAIN-SUFFIX,avdanyuwiki.com,默认节点",
     "DOMAIN-SUFFIX,javtrailers.com,默认节点",
@@ -620,6 +620,7 @@ function main(config) {
     "DOMAIN-SUFFIX,njav.tv,默认节点",
     "DOMAIN-SUFFIX,amazon.co.jp,JP日本",
     "DOMAIN-SUFFIX,seesaa.jp,JP日本",
+    "DOMAIN-SUFFIX,xcity.jp,JP日本",
     "DOMAIN-KEYWORD,mgstage,JP日本"
   ]
   for (let i = customRules.length - 1; i >= 0; i--) {

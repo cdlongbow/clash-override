@@ -36,6 +36,8 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: 检查资源新版本
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python update_resources.py
 
       - name: 生成并验证产物

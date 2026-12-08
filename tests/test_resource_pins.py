@@ -41,6 +41,71 @@ def test_fetch_resource_value_supports_commit_and_release(monkeypatch: pytest.Mo
     assert ur.fetch_resource_value({"kind": "release", "repo": "o/r"}) == "v1.2.3"
 
 
+def test_fetch_resource_value_sends_github_token(monkeypatch: pytest.MonkeyPatch):
+    captured = {}
+
+    class Resp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"sha": "abc123"}
+
+    def fake_get(_url, timeout, headers):
+        captured["timeout"] = timeout
+        captured["headers"] = headers
+        return Resp()
+
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setattr(ur.requests, "get", fake_get)
+    assert ur.fetch_resource_value({"kind": "commit", "repo": "o/r", "ref": "main"}) == "abc123"
+    assert captured["timeout"] == ur.REQUEST_TIMEOUT
+    assert captured["headers"]["Authorization"] == "Bearer test-token"
+
+
+def test_fetch_resource_value_retries_transient_errors(monkeypatch: pytest.MonkeyPatch):
+    class Resp:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self.payload = payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise ur.requests.HTTPError(f"HTTP {self.status_code}")
+
+        def json(self):
+            return self.payload
+
+    responses = iter([Resp(503, {}), Resp(200, {"sha": "abc123"})])
+    sleeps = []
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(ur.requests, "get", lambda *_a, **_k: next(responses))
+    monkeypatch.setattr(ur.time, "sleep", sleeps.append)
+    assert ur.fetch_resource_value({"kind": "commit", "repo": "o/r", "ref": "main"}) == "abc123"
+    assert sleeps == [ur.REQUEST_RETRY_BACKOFF]
+
+
+def test_fetch_resource_value_does_not_retry_not_found(monkeypatch: pytest.MonkeyPatch):
+    class Resp:
+        status_code = 404
+
+        def raise_for_status(self):
+            raise ur.requests.HTTPError("HTTP 404")
+
+    calls = []
+
+    def fake_get(*_args, **_kwargs):
+        calls.append(True)
+        return Resp()
+
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(ur.requests, "get", fake_get)
+    monkeypatch.setattr(ur.time, "sleep", lambda _seconds: None)
+    with pytest.raises(ur.requests.HTTPError):
+        ur.fetch_resource_value({"kind": "commit", "repo": "o/r", "ref": "main"})
+    assert len(calls) == 1
+
+
 def test_update_pins_writes_changed_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     path = tmp_path / "pins.json"
     path.write_text(

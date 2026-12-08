@@ -47,10 +47,15 @@ jobs:
       - name: 安装依赖
         run: pip install -r requirements-dev.txt
 
+      - name: 生成最新产物
+        if: github.event_name != 'pull_request'
+        run: python merge_override.py --require-sha256
+
       - name: 运行测试
         run: python -m pytest -q
 
       - name: 检查产物是否最新
+        if: github.event_name == 'pull_request'
         run: python merge_override.py --check --require-sha256
 
   publish:
